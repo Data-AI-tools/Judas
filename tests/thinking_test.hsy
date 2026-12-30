@@ -33,7 +33,7 @@ managed fn figures():
     expect(has_only_given("You have 12,000 euros.", "12000 euros", 0) and has_only_given("You have 12000 euros.", "12,000 euros", 0))
     expect(not has_only_given("You need 30000 euros.", "12000 euros", 0))
     expect(has_only_given("Ask 20 people.", "", 2) and not has_only_given("Ask 200 people.", "", 2))
-    expect(is_copied("So: the seats you sold leave me little to say.", "verdicts") and not is_copied("You have 12000 euros and no buyer.", "verdicts"))
+    expect(is_copied("What is missing is the permit, and with it you go.", "verdicts") and not is_copied("You have 12000 euros and no buyer.", "verdicts"))
     expect(is_borrowed("Ask the ferry company.", "a bookshop") and not is_borrowed("Buy a ferry.", "my ferry"))
 
 # Checks what is kept of what the model writes.

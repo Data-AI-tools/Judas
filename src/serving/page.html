@@ -64,7 +64,7 @@ html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#
   <h1>Judas</h1>
   <h2>My projects</h2>
   <div id="projects"></div>
-  <h2>My evidence</h2>
+  <h2>My documents</h2>
   <div id="sources"></div>
   <button id="add-shared">+ Import files</button>
   <button id="options" class="end" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Options</button>
@@ -146,7 +146,7 @@ async function say(question, request) {
   busy = false; field();
   if (waitingWords) { const words = waitingWords; waitingWords = ''; talk(words); }
 }
-const waits = { claims: 'Looking for what it rests on…', weigh: 'Weighing the facts…', judge: 'Judging…', step: 'Looking for the shortest way…' };
+const waits = { claims: 'Looking for what it rests on…', weigh: 'Reading the facts…', judge: 'Thinking it through…', step: 'Looking for the shortest way…' };
 async function one(box, request) {
   const words = waits[request.action] || 'One moment…', waiting = make('p', 'note', words); box.append(waiting);
   const began = Date.now();
@@ -185,7 +185,7 @@ async function refresh() {
   preparing = home.preparing; field();
   if (!home.projects.includes(now.project)) now.project = '';
   show('projects', home.projects, 'None yet', now.project, n => `Open “${n}”`, n => ask('open', { project: n }));
-  show('sources', home.sources, 'None. Hopes only.', '', n => `What did you keep of ${n}?`, n => ask('source', { value: n }));
+  show('sources', home.sources, 'None yet', '', n => `What did you keep of ${n}?`, n => ask('source', { value: n }));
   field();
   return home;
 }

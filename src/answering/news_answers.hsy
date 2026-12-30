@@ -30,7 +30,7 @@ manual fn answer_news(title: &str, words: &str, model: &Brain) -> Reply raises P
         check update_part(model, &mut book.projects[at], &kind, words)
         const now: str = part_of(&book.projects[at], &kind)
         book.projects[at].news.push(f"your {kind} {"are" if kind == "means" else "is"} now “{now}”.")
-        reply.said = f"Noted. Your {kind}: “{now}”. That changes things, let me look again."
+        reply.said = f"Noted. Your {kind}: “{now}”. Let me see what it changes."
         if kind == "goal" or is_outdated(&book.projects[at]):
             book.projects[at].claims = []
         reply.then = ask_for(&("claims" if len(book.projects[at].claims) == 0 else "judge"), title, "")
@@ -54,11 +54,11 @@ priv manual fn note_fact(project: &mut Project, reply: &mut Reply, fact: &str, k
         project.news.push(fact.copy())
     const added: size = add_evidence(project, &[Evidence(fact=fact.copy(), source="you", kind=worth.copy(), on=today())])
     if added == 0:
-        reply.said = "You told me that already."
+        reply.said = "You told me, and I haven't forgotten."
     elif worth == "word":
-        reply.said = f"Noted: “{fact}” That's an opinion, though. How many people, how much money, what date? A figure would move me."
+        reply.said = f"Noted: “{fact}” If you can put a figure on it, how many people, how much money, what date, it will carry much more weight."
     else:
-        reply.said = f"Noted: “{fact}” I weigh it."
+        reply.said = f"Noted: “{fact}” Let me see what it brings."
         reply.then = ask_for("weigh", &project.title, "")
 
 # Gets a project and a question about it, answers.

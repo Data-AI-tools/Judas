@@ -17,7 +17,7 @@ from thinking.hearing_project import hear
 # Needed as the way in; the evidence that waited for a project goes to it.
 manual fn answer_project(words: &str, sure: bool, model: &Brain) -> Reply raises Problem:
     if not sure and check is_harm(model, words):
-        mut refusal: Reply = Reply(title="Not with me.", said="I judge projects, and this one looks like somebody gets hurt or cheated. I won't help with that.")
+        mut refusal: Reply = Reply(title="I'll stay out of this one.", said="It looks like somebody could get hurt or cheated, and I won't help with that.")
         refusal.choices.push(choice("project", "That's not what I meant", "That's not what I meant", "", ""))
         refusal.choices[0].ask.value = words.copy()
         return refusal
@@ -28,7 +28,7 @@ manual fn answer_project(words: &str, sure: bool, model: &Brain) -> Reply raises
     _ = add_evidence(&mut project, &book.waiting)
     book.waiting = []
     mut reply: Reply = ask_next(&mut project)
-    reply.title = f"“{project.title}”. Convince me."
+    reply.title = f"“{project.title}”. Let's work on it."
     book.projects.push(project)
     check save_book(&book)
     return reply
@@ -44,14 +44,14 @@ manual fn answer_part(title: &str, part: &str, words: &str, model: &Brain) -> Re
             book.projects[at].weak.push(part.copy())
         if part not in book.projects[at].pushed:
             book.projects[at].pushed.push(part.copy())
-        before = "Then it's a hole, and I count it as one."
+        before = "That's fine, we'll come back to it."
     elif is_nothing(words) and (part == "done" or part == "means"):
         set_part(&mut book.projects[at], part, "Nothing yet.", False)
-        before = "Nothing. At least that's honest."
+        before = "That's fine, everybody starts there."
     else:
         const pushed: bool = part in book.projects[at].pushed
         const answers: bool = check hear(model, &mut book.projects[at], words, part)
-        before = "Noted, but that's not what I asked." if not answers else "Still vague. I'll remember it." if pushed and part in book.projects[at].weak else ""
+        before = "Noted, I keep it for later." if not answers else "Good enough for now, we'll make it clearer on the way." if pushed and part in book.projects[at].weak else ""
     mut reply: Reply = ask_next(&mut book.projects[at])
     reply.said = f"{before} {reply.said}".strip()
     check save_book(&book)

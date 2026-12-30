@@ -40,7 +40,7 @@ manual fn answer_drop_source(ask: &Ask) -> Reply raises Problem:
     mut book: Book = check load_book()
     const at: size = check need_project(&book, &ask.project)
     drop_source(&mut book.projects[at], &ask.part)
-    mut reply: Reply = Reply(said="It's out, and so is everything it proved.", project=ask.project.copy())
+    mut reply: Reply = Reply(said="It's out, and so is everything it confirmed.", project=ask.project.copy())
     if len(book.projects[at].verdicts) > 0:
         book.projects[at].news.push(f"“{ask.part}” no longer counts.")
         reply.then = ask_for("judge", &ask.project, "")

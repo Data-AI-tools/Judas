@@ -1,15 +1,14 @@
 from common.problem import Problem
-from planning.claim import Claim, standing, weakest
+from planning.claim import Claim, standing
 from planning.days import today
 from planning.past import is_past
 from planning.project import Project
 from planning.proving import closest
 from thinking.brain import Brain
-from thinking.card_text import card_line, card_text, claims_text
-from thinking.copying import is_copied
+from thinking.card_text import card_line, card_text
 from thinking.counting import has_only_given
 from thinking.prompt import sorting_prompt, writing_prompt
-from thinking.reading import first_sentences, is_borrowed, numbered, tidy
+from thinking.reading import is_borrowed, numbered
 from thinking.sorting import sort_text
 from thinking.wording import SHORTEST, on_one_line
 from thinking.writing_out import write_out
@@ -72,14 +71,3 @@ manual fn fit_of(model: &Brain, project: &Project) -> str raises Problem:
     if is_past(&project.deadline, &today()):
         return "impossible"
     return sorting_prompt("fits").words[check sort_text(model, &sorting_prompt("fits"), &card_line(project))].copy()
-
-# Gets a project and a verdict, gives why, in Judas's words.
-# Needed because a verdict without a reason convinces nobody.
-manual fn reason_for(model: &Brain, project: &Project, word: &str) -> str raises Problem:
-    const text: str = f"{card_text(project)}{claims_text(project)}Verdict: {word}\n"
-    for freedom in [CALM, CALMER, FREER]:
-        const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("verdicts"), &text, "Judas:", 80, freedom)), 2)
-        if said != "" and has_only_given(&said, &text, 0) and not is_borrowed(&said, &text) and not is_copied(&said, "verdicts"):
-            return said
-    const weak: str = weakest(&project.claims)
-    return f"Everything hangs on this: “{weak}” Show me that it is true." if weak != "" else "The facts are there. I have looked for the flaw, and I have not found it."

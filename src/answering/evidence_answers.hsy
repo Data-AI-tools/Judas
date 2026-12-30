@@ -44,7 +44,7 @@ manual fn answer_import(ask: &Ask) -> Reply raises Problem:
 manual fn place_waiting(book: &mut Book, title: &str) -> Reply raises Problem:
     if title == "":
         mut asked: Reply = facts_reply(&book.waiting)
-        asked.last = "Which project is it for?" if len(book.projects) > 0 else "I keep it. Now tell me which project it should defend."
+        asked.last = "Which project is it for?" if len(book.projects) > 0 else "I keep it. Tell me which project it should help."
         for one in &book.projects:
             asked.choices.push(choice("attach", one.title.copy(), f"It is for “{one.title}”", &one.title, ""))
         return asked
@@ -55,7 +55,7 @@ manual fn place_waiting(book: &mut Book, title: &str) -> Reply raises Problem:
     mut reply: Reply = facts_reply(&given)
     reply.project = book.projects[at].title.copy()
     if added == 0:
-        reply.last = "I had all of this already."
+        reply.last = "I already have all of this, nothing is lost."
     elif len(book.projects[at].fresh) > 0 and len(book.projects[at].claims) > 0:
         reply.then = ask_for("weigh", title, "")
     return reply
@@ -66,7 +66,7 @@ priv manual fn facts_reply(found: &vector[Evidence]) -> Reply:
     mut proof: bool = False
     for one in found:
         proof = proof or proves(&one.kind)
-    mut reply: Reply = reply_with("Here is what your data says." if proof else "Reasons to believe, not proofs. I keep them in mind.")
+    mut reply: Reply = reply_with("Here is what your data says." if proof else "Good background. I keep it in mind for your project.")
     for i in range(len(found)):
         const row: Row = Row(text=found[i].fact.copy())
         if i < SHOWN:

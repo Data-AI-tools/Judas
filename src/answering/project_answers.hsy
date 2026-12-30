@@ -18,7 +18,7 @@ manual fn answer_open(title: &str) -> Reply raises Problem:
     const at: size = check need_project(&book, title)
     if next_part(&book.projects[at]) != "" or len(book.projects[at].verdicts) == 0:
         mut asked: Reply = ask_next(&mut book.projects[at])
-        asked.title = f"“{book.projects[at].title}” is not judged yet."
+        asked.title = f"“{book.projects[at].title}” still needs a few answers."
         asked.choices.push(choice("forget_first", "Delete", f"Delete {title}", title, ""))
         check save_book(&book)
         return asked
@@ -35,10 +35,10 @@ manual fn answer_forget(title: &str, sure: bool) -> Reply raises Problem:
     mut book: Book = check load_book()
     const at: size = check need_project(&book, title)
     if not sure:
-        return ask_first(f"Delete “{book.projects[at].title}” for good?", "Its evidence and my verdicts go with it.", "forget_project", "Yes, delete it", title)
+        return ask_first(f"Delete “{book.projects[at].title}” for good?", "Its documents and everything I noted go with it.", "forget_project", "Yes, delete it", title)
     _ = book.projects.remove(at)
     check save_book(&book)
-    return reply_with(f"“{title}” is deleted. One doubt less.")
+    return reply_with(f"“{title}” is deleted. What we learn on one project serves the next.")
 
 # Gets a project and a new title, renames it.
 # Needed because the model does not always find the right one.
@@ -59,11 +59,11 @@ manual fn answer_refute(ask: &Ask) -> Reply raises Problem:
     for i in range(len(book.projects[at].claims)):
         if book.projects[at].claims[i].claim == ask.part:
             clear_claim(&mut book.projects[at].claims[i])
-            book.projects[at].news.push(f"“{ask.part}” is only assumed again, you said so.")
+            book.projects[at].news.push(f"“{ask.part}”: still to check, you told me so.")
     check save_book(&book)
-    return Reply(said="Fair. It goes back to what is only assumed.", project=ask.project.copy(), then=ask_for("judge", &ask.project, ""))
+    return Reply(said="Fair, you know it better than I do. It goes back to what is still to check.", project=ask.project.copy(), then=ask_for("judge", &ask.project, ""))
 
 # Gets a project whose step was made, asks what came out of it.
 # Needed because a step made proves nothing by itself.
 manual fn answer_step_done(title: &str) -> Reply:
-    return Reply(title="Good. And what came out of it?", said="A signature, a figure, a refusal: tell me exactly.", project=title.copy(), following=ask_for("news", title, ""))
+    return Reply(title="Well done. What came out of it?", said="A figure, an answer, even a refusal: we can use all of it.", project=title.copy(), following=ask_for("news", title, ""))

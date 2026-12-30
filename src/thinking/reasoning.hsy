@@ -1,0 +1,40 @@
+from common.problem import Problem
+from planning.claim import count_of, weakest
+from planning.days import today
+from planning.past import is_past
+from planning.project import Project
+from planning.verdict import verdict_name
+from thinking.brain import Brain
+from thinking.card_text import card_text, claims_text
+from thinking.copying import is_copied
+from thinking.counting import has_only_given
+from thinking.prompt import writing_prompt
+from thinking.reading import first_sentences, is_borrowed, tidy
+from thinking.writing_out import write_out
+
+# How freely the model writes, then again if what it wrote cannot be used.
+comptime CALM: f32 = 0.4
+comptime CALMER: f32 = 0.1
+comptime FREER: f32 = 0.7
+
+# Gets a project and a verdict, gives why, in Judas's words.
+# Needed because a verdict without a reason convinces nobody.
+manual fn reason_for(model: &Brain, project: &Project, word: &str) -> str raises Problem:
+    const text: str = f"{card_text(project)}{claims_text(project)}Where it stands: {verdict_name(word)}\n"
+    for freedom in [CALM, CALMER, FREER]:
+        const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("verdicts"), &text, "Judas:", 80, freedom)), 2)
+        if said != "" and has_only_given(&said, &text, 0) and not is_borrowed(&said, &text) and not is_copied(&said, "verdicts"):
+            return f"{said} {gap_of(project)}" if word == "unrealistic" else said
+    if word == "unrealistic":
+        return gap_of(project)
+    const weak: str = weakest(&project.claims)
+    return f"Most of it depends on this: “{weak}” Let's check that one first." if weak != "" else "The facts are there, and they hold together. You can move forward."
+
+# Gets a project that is not realistic yet, tells the gap plainly, and what would close it.
+# Needed because a mentor who hides an impossible goal helps nobody; the model alone is too kind.
+priv manual fn gap_of(project: &Project) -> str:
+    if is_past(&project.deadline, &today()):
+        return "The date is already behind us: let's pick a new one."
+    if count_of(&project.claims, "contradicted") > 0:
+        return "The facts go against what it depends on: let's find another way around that, before you spend more on it."
+    return "I'd rather tell you now: the goal is too big for the time and the means you have today. A smaller first version, or more time, would change that."

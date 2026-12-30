@@ -1,10 +1,10 @@
 # Judas
 
-Bring him a project, he tells you what it is worth.
+Bring him a project, he helps you make it real.
 
-You describe what you want to achieve. Judas asks for the goal, the date, the means and what exists today, and he does not accept vague answers. Then he gives his verdict, keeps what is proven apart from what you only hope, and tells you the most direct step to take next. He believes nobody, but show him data that proves you right and he is the first to get excited. Everything stays on your machine. He is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
+You describe what you want to achieve. Judas asks for the goal, the date, the means and what exists today, and helps you make vague answers clearer. Then he tells you where the project stands, keeps what is confirmed apart from what is still to check, and gives you the most direct step to take next. He is an experienced mentor: honest about what is missing, on your side all along, and the first to get excited when your data shows that you were right. Everything stays on your machine. He is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-![Judas judging a project](images/judas.png)
+![Judas going through a project](images/judas.png)
 
 **Status:** first version. The tests run on Linux; it has not been tried on a Mac yet.
 
@@ -20,37 +20,37 @@ The page opens at http://127.0.0.1:4343/. Next time, `hsy run` in this folder is
 
 ## Give him a model
 
-Judas needs a local model to judge. The one the other tools use works for him too: [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). In the page: Options, “Choose a model”, then open the folder where it is. The model reads its instructions once, which is slow. After that, on a 4-core machine without a graphics chip, an answer during the setup takes 10 to 15 seconds and a complete analysis 2 to 4 minutes, shown piece by piece.
+Judas needs a local model to think with you. The one the other tools use works for him too: [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). In the page: Options, “Choose a model”, then open the folder where it is. The model reads its instructions once, which is slow. After that, on a 4-core machine without a graphics chip, an answer during the setup takes 10 to 15 seconds and a complete analysis 2 to 4 minutes, shown piece by piece.
 
 ## Talk to him
 
 | You say | Judas |
 | --- | --- |
-| “I want to open a bookshop in Nantes by September” | asks for what is missing, one question at a time, then judges |
-| “I asked 40 people, 31 would buy” | weighs it, and judges again if it proves or destroys something |
-| “The bank said no”, “I now have 9000 more”, “Let's say October” | updates the project, revises his verdict and says what changed his mind |
-| “Why do you doubt it?”, “What if I had one more year?” | answers, without mercy |
+| “I want to open a bookshop in Nantes by September” | asks for what is missing, one question at a time, then tells you where the project stands |
+| “I asked 40 people, 31 would buy” | looks at what it confirms, and at what it changes |
+| “The bank said no”, “I now have 9000 more”, “Let's say October” | updates the project, and says what changed his mind |
+| “What worries you about it?”, “What if I had one more year?” | answers, honestly |
 | “What's the next step?” | gives the most direct one, what to lean on, what can stop it and how realistic the way around is |
-| “Judge it again”, “Rename it to Pages”, “Delete Pages”, “Export” | does it |
+| “Look again”, “Rename it to Pages”, “Delete Pages”, “Export” | does it |
 
-**The verdict** is one of three words. *Solid*: the time and the means fit the goal, at least half of what the project rests on is proven, nothing speaks against it, and nothing is left vague. *Unrealistic*: the goal does not fit the time or the means, the date is over, or the facts contradict half of what it rests on. *Shaky*: everything else.
+**Where it stands** is said in a few words. *Solid*: the time and the means fit the goal, at least half of what the project rests on is confirmed, nothing speaks against it, and nothing is left vague. *Not realistic yet*: the goal does not fit the time or the means, the date is over, or the facts contradict half of what it rests on. *Not solid yet*: everything else.
 
-**The proofs** are shown under “What it rests on”. Judas can see a proof where there is none: “That proves nothing” takes it back.
+**What is confirmed**, and by which facts, is shown under “What it rests on”. Judas can be wrong about a fact: “This doesn't settle it” takes it back.
 
-## Bring him evidence
+## Bring him documents
 
 “+ Import files” reads what the other tools found:
 
 | From | File | What it is worth |
 | --- | --- | --- |
-| [Maria](https://github.com/Data-AI-tools/Maria), [Joseph](https://github.com/Data-AI-tools/Joseph), or any tool | CSV | A proof. Judas looks for what goes up or down over time, what moves together, and what stands out |
-| Maria | a shared chain (JSON) | What experience says to look at, not a proof |
-| [Paul](https://github.com/Data-AI-tools/Paul) | JSON | Principles: reasons to believe, not proofs |
+| [Maria](https://github.com/Data-AI-tools/Maria), [Joseph](https://github.com/Data-AI-tools/Joseph), or any tool | CSV | Facts. Judas looks for what goes up or down over time, what moves together, and what stands out |
+| Maria | a shared chain (JSON) | What experience says to look at, for context |
+| [Paul](https://github.com/Data-AI-tools/Paul) | JSON | Principles, for context |
 | [Matthew](https://github.com/Data-AI-tools/Matthew) | JSON | What he remembers of you, for context |
 
 He does not read [John](https://github.com/Data-AI-tools/John): one tells how it ends, the other asks what holds.
 
-What you tell him counts too: something done, or a figure, can prove a point; an opinion cannot. He takes your word for your figures.
+What you tell him counts too: something done, or a figure, can confirm a point; an opinion cannot. He takes your word for your figures.
 
 ## The JSON file
 

@@ -30,7 +30,7 @@ managed fn card():
     equal(next_part(one), "")
     set_part(one, "done", "You bought a shelf.", False)
     equal(one.done, ["You bought a shelf."])
-    equal(holes_text(one), "Still vague: the deadline, the means.")
+    equal(holes_text(one), "To make clearer: the deadline, the means.")
 
 # Checks the rules of the verdict.
 # Needed because a project is only solid when facts say so.
@@ -38,7 +38,7 @@ managed fn card():
 managed fn verdicts():
     one = sample()
     equal(word_for(one, "realistic"), "shaky")
-    equal(balance(one), "It rests on 2 things: nothing is proven.")
+    equal(balance(one), "It rests on 2 things: 2 still to check.")
     one.claims[0].supported_by.push("31 of 40 paid.")
     equal(word_for(one, "realistic") + word_for(one, "ambitious") + word_for(one, "impossible"), "solidshakyunrealistic")
     one.weak.push("means")
@@ -61,7 +61,16 @@ managed fn minds():
     expect(one.verdicts[1].changed.ends_with("What changed my mind: 31 of 40 paid."))
     one.news = ["It rained."]
     add_verdict(one, "solid", "They paid.")
-    equal(one.verdicts[2].changed, "What is new: It rained. It does not change my verdict.")
+    equal(one.verdicts[2].changed, "What is new: It rained. Your project still holds.")
+    one.claims[0].supported_by.push("31 of 40 paid.")
+    one.news = ["“People buy.”: confirmed."]
+    add_verdict(one, "solid", "They paid.")
+    expect("even stronger" in one.verdicts[3].changed)
+    one.news = ["“People buy.”: the facts say otherwise."]
+    add_verdict(one, "shaky", "They left.")
+    one.news = ["“People buy.”: confirmed."]
+    add_verdict(one, "shaky", "They paid.")
+    expect("this was solid" in one.verdicts[4].changed and "makes your project more realistic, but I still need more" in one.verdicts[5].changed)
 
 # Checks that a file takes its proofs away with it, and that only facts are weighed.
 # Needed because a proof is only worth its source.

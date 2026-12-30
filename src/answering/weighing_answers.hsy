@@ -1,9 +1,9 @@
 from answering.reply import Reply, Row
 from answering.writing import ask_for
 from common.problem import Problem
-from common.words import capital
+from common.words import inside
 from planning.book import Book, need_project
-from planning.claim import Claim
+from planning.claim import Claim, standing_name
 from storing.book_file import load_book, save_book
 from thinking.brain import Brain
 from thinking.doubting import weigh
@@ -20,17 +20,17 @@ manual fn answer_weigh(title: &str, model: &Brain) -> Reply raises Problem:
     mut fallen: bool = False
     for one in &moved:
         const (claim, now, fact): (str, str, str) = one.copy()
-        book.projects[at].news.push(f"“{claim}” is now {now}.")
+        book.projects[at].news.push(f"“{claim}”: {inside(&standing_name(&now))}.")
         fallen = fallen or now == "contradicted"
         if now == "proven" and reply.said == "":
-            reply.title = f"Proven: “{claim}”"
+            reply.title = f"Confirmed: “{claim}”"
             reply.said = check spark(model, &claim, &fact)
         else:
-            reply.rows.push(Row(name=capital(&now), text=f"{claim}\n{fact}"))
+            reply.rows.push(Row(name=standing_name(&now), text=f"{claim}\n{fact}"))
     if len(moved) == 0 and len(book.projects[at].verdicts) > 0:
-        reply.said = "It confirms what I already counted. It moves nothing else." if facts_used(&book.projects[at].claims) > before else "I weighed it. None of it says whether what your project rests on is true. Interesting is not proof."
+        reply.said = "It backs up what we already know. Good to have." if facts_used(&book.projects[at].claims) > before else "Noted, it may help later. It doesn't settle what your project rests on yet, so that is where I'd put my energy."
     elif len(moved) > 0 and reply.said == "":
-        reply.title = "This one hurts." if fallen else "Not so fast."
+        reply.title = "This one is a setback, and better to know it now." if fallen else "This one needs a closer look."
     if len(book.projects[at].news) > 0 or len(book.projects[at].verdicts) == 0:
         reply.then = ask_for("judge", title, "")
     check save_book(&book)

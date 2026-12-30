@@ -5,3 +5,8 @@ manual struct Verdict:
     why: str
     on: str
     changed: str = ""
+
+# Gets a verdict in one word, gives it as Judas says it.
+# Needed because a project that is not ready is not a project that is lost.
+manual fn verdict_name(word: &str) -> str:
+    return "Solid" if word == "solid" else "Not realistic yet" if word == "unrealistic" else "Not solid yet"

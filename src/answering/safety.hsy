@@ -3,4 +3,4 @@ from answering.reply import Reply
 # Refuses to go into a danger, and points to a professional.
 # Needed because a program must not stand in the way of help. It gives no number: one could be out of date.
 manual fn refuse_kindly() -> Reply:
-    return Reply(title="I can't help you with that.", said="Here I stop being sceptical. If you, or somebody you know, feel in danger or unwell, please contact a professional: you deserve to be heard, and to be taken care of. If it cannot wait, call the emergency services where you are.")
+    return Reply(title="I can't help you with that.", said="The project can wait. If you, or somebody you know, feel in danger or unwell, please contact a professional: you deserve to be heard, and to be taken care of. If it cannot wait, call the emergency services where you are.")

@@ -12,12 +12,12 @@ manual fn answer_export(title: &str) -> Reply raises Problem:
     const book: Book = check load_book()
     if len(book.projects) == 0:
         raise Problem(message="There is nothing to export. Bring me a project first.")
-    mut reply: Reply = Reply(said="Here are your projects, with my verdicts, the evidence and the next steps.")
+    mut reply: Reply = Reply(said="Here are your projects, with my reviews, the facts and the next steps.")
     if title == "":
         reply.files.push(json_file(&book.projects, "Judas"))
         return reply
     const one: Project = book.projects[check need_project(&book, title)].copy()
-    reply = Reply(said=f"Here is “{one.title}”, with my verdicts, the evidence and the next step.", project=one.title.copy())
+    reply = Reply(said=f"Here is “{one.title}”, with my reviews, the facts and the next step.", project=one.title.copy())
     reply.files.push(json_file(&[one.copy()], title))
     if len(book.projects) > 1:
         reply.choices.push(choice("export", "Export everything", "Export everything", "", ""))

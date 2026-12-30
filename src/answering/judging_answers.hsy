@@ -11,7 +11,8 @@ from planning.proving import add_evidence
 from planning.step import Step
 from storing.book_file import load_book, save_book
 from thinking.brain import Brain
-from thinking.doubting import claims_of, fit_of, reason_for
+from thinking.doubting import claims_of, fit_of
+from thinking.reasoning import reason_for
 from thinking.speaking import step_for
 
 # Gets a project, finds what it rests on, shows it and goes on to weigh the facts, or to judge when there are none.
@@ -26,7 +27,7 @@ manual fn answer_claims(title: &str, model: &Brain) -> Reply raises Problem:
             _ = add_evidence(&mut book.projects[at], &[Evidence(fact=one.copy(), source="you", kind="done", on=today())])
     refresh_facts(&mut book.projects[at])
     check save_book(&book)
-    mut reply: Reply = Reply(title=f"“{book.projects[at].title}” rests on {len(book.projects[at].claims)} things. If one falls, it falls.", project=title.copy())
+    mut reply: Reply = Reply(title=f"“{book.projects[at].title}” rests on {len(book.projects[at].claims)} things. Let's see which ones already hold.", project=title.copy())
     for one in &book.projects[at].claims:
         reply.rows.push(Row(text=one.claim.copy()))
     reply.then = ask_for(&("weigh" if len(book.projects[at].fresh) > 0 else "judge"), title, "")

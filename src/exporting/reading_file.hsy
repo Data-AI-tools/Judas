@@ -17,7 +17,7 @@ manual fn evidence_in(file: &HandedFile) -> vector[Evidence] raises Problem:
         return check from_table(file)
     const john: Optional[JohnBook] = read_as[JohnBook](&file.text)
     if john is not None:
-        raise Problem(message="This is one of John's. He tells you how it ends, I ask what holds: we don't work from the same material. Bring me figures.")
+        raise Problem(message="This is one of John's. He tells how a story ends, I work from what can be checked, so I can't use it here. Figures or sales would help me more.")
     const concept: Optional[PaulConcept] = read_as[PaulConcept](&file.text)
     if concept is not None:
         return check need_some(file, from_paul(&file.name, &concept))
@@ -42,7 +42,7 @@ priv manual fn from_table(file: &HandedFile) -> vector[Evidence] raises Problem:
     for fact in findings_in(&check table_in(&file.name, &file.text)):
         found.push(Evidence(fact=fact, source=file.name.copy(), kind="data", on=today()))
     if len(found) == 0:
-        raise Problem(message=f"“{file.name}” proves nothing: too few rows, or nothing that moves. I need dates, figures or answers, over ten rows or more.")
+        raise Problem(message=f"“{file.name}” is too short for me to see anything in it. With dates, figures or answers over ten rows or more, I can help.")
     return found
 
 # Gets a file and what was found in it, refuses it when it is empty.

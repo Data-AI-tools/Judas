@@ -36,7 +36,7 @@ manual fn step_for(model: &Brain, project: &Project) -> Step raises Problem:
                 found.risks.push(check risk_of(model, project, &tidy(&parts[0]), &tidy(&parts[1])))
         return found
     const unsure: str = weak.copy() if weak != "" else project.goal.copy()
-    const ground: str = project.means.copy() if project.means != "" else "nothing yet, which is the first thing to change"
+    const ground: str = project.means.copy() if project.means != "" else "your own time, which is enough to begin"
     return Step(step=f"Find out this week, for real, whether this is true: “{unsure}”", leverage=f"{ground}.")
 
 # Gets a project, a risk and how to overcome it, adds how realistic that is.
@@ -50,13 +50,13 @@ priv manual fn risk_of(model: &Brain, project: &Project, risk: &str, overcome: &
 manual fn answer_to(model: &Brain, project: &Project, words: &str) -> str raises Problem:
     const text: str = f"{card_text(project)}{claims_text(project)}{facts_text(project, words, "- none\n")}They ask: {on_one_line(words, LONGEST)}\n"
     const said: str = check spoken(model, "answers", &text, 3)
-    return said if said != "" else "I won't answer that with a figure I don't have. Bring me one: a survey, a price, a first sale."
+    return said if said != "" else "I don't have what it takes to answer that honestly. A survey, a price or a first sale would tell us."
 
 # Gets a claim and the fact that proves it, gives what Judas says then.
-# Needed because a proof is the only thing that sets him on fire.
+# Needed because nothing pleases him more than a hope that comes true.
 manual fn spark(model: &Brain, claim: &str, fact: &str) -> str raises Problem:
     const said: str = check spoken(model, "sparks", &f"{on_one_line(claim, SHORTEST)}\nFact: {on_one_line(fact, SHORTEST)}\n", 2)
-    return said if said != "" else f"Now we're talking! {fact} That is not a hope any more, that is a fact."
+    return said if said != "" else f"Now we're talking! {fact} You were right, and you can build on it."
 
 # Gets the name of instructions, a text and the most sentences, gives what the model says, or nothing when it cannot be
 # trusted. Needed because Judas never gives a figure that nobody gave him.

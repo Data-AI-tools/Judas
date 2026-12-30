@@ -29,3 +29,9 @@ manual fn weakest(claims: &vector[Claim]) -> str:
             if standing(one) == wanted:
                 return one.claim.copy()
     return ""
+
+# Gets where a claim stands, gives it as Judas says it.
+# Needed because the person reads a mentor, not a court.
+manual fn standing_name(word: &str) -> str:
+    const names: dict[str, str] = {"proven": "Confirmed", "contradicted": "The facts say otherwise", "disputed": "Facts on both sides", "assumed": "Still to check"}
+    return names[word].copy()

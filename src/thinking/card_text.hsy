@@ -1,4 +1,4 @@
-from planning.claim import standing
+from planning.claim import standing, standing_name
 from planning.days import in_words, today
 from planning.parts import part_of
 from planning.project import Project
@@ -17,10 +17,9 @@ manual fn card_line(project: &Project) -> str:
 # Gets a project, gives what it rests on and where each thing stands, one per line.
 # Needed so that the model never takes a hope for a fact.
 manual fn claims_text(project: &Project) -> str:
-    const names: dict[str, str] = {"proven": "Proven", "contradicted": "Contradicted by the facts", "disputed": "Disputed", "assumed": "Assumed"}
     mut text: str = ""
     for one in &project.claims:
-        text += f"{names[standing(one)]}: {on_one_line(&one.claim, SHORTEST)}\n"
+        text += f"{standing_name(&standing(one))}: {on_one_line(&one.claim, SHORTEST)}\n"
     return text
 
 # Gets a project and the name of a part, gives what it says, without a full stop at the end, or “unknown”.

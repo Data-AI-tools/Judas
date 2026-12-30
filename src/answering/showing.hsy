@@ -1,19 +1,18 @@
 from answering.reply import Reply, Row
 from answering.writing import choice
-from common.words import capital
-from planning.claim import Claim, standing, weakest
+from planning.claim import Claim, standing, standing_name, weakest
 from planning.judging import balance, holes_text
 from planning.project import Project
 from planning.step import Step
-from planning.verdict import Verdict
+from planning.verdict import Verdict, verdict_name
 
 # Gets a judged project, shows its last verdict in a few words, what it rests on behind a button.
 # Needed because a verdict must be read at a glance, and checked when one wants to.
 manual fn verdict_reply(project: &Project) -> Reply:
     const last: Verdict = project.verdicts[len(project.verdicts) - 1].copy()
-    mut reply: Reply = Reply(title=f"{capital(&last.verdict)}.", said=last.why.copy(), project=project.title.copy())
+    mut reply: Reply = Reply(title=f"{verdict_name(&last.verdict)}.", said=last.why.copy(), project=project.title.copy())
     const weak: str = weakest(&project.claims)
-    reply.last = f"{balance(project)} Test this first: “{weak}”" if weak != "" else balance(project)
+    reply.last = f"{balance(project)} The one to work on first: “{weak}”" if weak != "" else balance(project)
     reply.note = f"{last.changed} {holes_text(project)}".strip()
     reply.more = "What it rests on"
     for one in &project.claims:
@@ -23,13 +22,13 @@ manual fn verdict_reply(project: &Project) -> Reply:
 # Gets the title of a project and something it rests on, gives its line, with the facts that speak for and against it.
 # Needed so that what is proven and what is assumed are never mixed.
 manual fn claim_row(title: &str, one: &Claim) -> Row:
-    mut row: Row = Row(name=capital(&standing(one)), text=one.claim.copy())
+    mut row: Row = Row(name=standing_name(&standing(one)), text=one.claim.copy())
     for fact in &one.supported_by:
         row.text += f"\nFor: {fact}"
     for fact in &one.contradicted_by:
         row.text += f"\nAgainst: {fact}"
     if standing(one) != "assumed":
-        row.choices.push(choice("refute", "That proves nothing", f"“{one.claim}”: that proves nothing", title, &one.claim))
+        row.choices.push(choice("refute", "This doesn't settle it", f"“{one.claim}”: this doesn't settle it", title, &one.claim))
     return row
 
 # Gets a project and its next step, shows it with what to lean on, its risks behind a button.
@@ -37,9 +36,9 @@ manual fn claim_row(title: &str, one: &Claim) -> Row:
 manual fn step_reply(project: &Project, step: &Step) -> Reply:
     mut reply: Reply = Reply(title="Your next step", said=step.step.copy(), project=project.title.copy())
     reply.last = f"Lean on this: {step.leverage}"
-    reply.more = "What can stop it" if len(step.risks) > 0 else ""
+    reply.more = "What to watch for" if len(step.risks) > 0 else ""
     for one in &step.risks:
-        const chance: str = "Realistic: you can do that alone, in a few days." if one.realistic == "easy" else "Realistic, but it takes time, money or somebody's agreement." if one.realistic == "hard" else "Not realistic with what you have: watch this one."
+        const chance: str = "Realistic: you can do that alone, in a few days." if one.realistic == "easy" else "Realistic, but it takes time, money or somebody's agreement." if one.realistic == "hard" else "Out of reach with what you have today: keep an eye on this one."
         reply.under.push(Row(name=one.risk.copy(), text=f"{one.overcome}\n{chance}"))
     reply.choices.push(choice("step_done", "I did it", "I did it", &project.title, ""))
     return reply
