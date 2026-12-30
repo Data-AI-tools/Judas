@@ -1,0 +1,53 @@
+from common.problem import Problem
+from exporting.handed_file import HandedFile
+from exporting.john_file import JohnBook
+from exporting.maria_file import MariaChain
+from exporting.matthew_records import MatthewRecords
+from exporting.paul_file import PaulConcept
+from exporting.reading_json import from_maria, from_matthew, from_paul, read_as
+from measuring.finding import findings_in
+from measuring.table import table_in
+from planning.days import today
+from planning.evidence import Evidence
+
+# Gets a file, gives the evidence in it, or says why there is none.
+# Needed because Maria, Joseph, Paul and Matthew each have their own files.
+manual fn evidence_in(file: &HandedFile) -> vector[Evidence] raises Problem:
+    if not is_json(file):
+        return check from_table(file)
+    const john: Optional[JohnBook] = read_as[JohnBook](&file.text)
+    if john is not None:
+        raise Problem(message="This is one of John's. He tells you how it ends, I ask what holds: we don't work from the same material. Bring me figures.")
+    const concept: Optional[PaulConcept] = read_as[PaulConcept](&file.text)
+    if concept is not None:
+        return check need_some(file, from_paul(&file.name, &concept))
+    const records: Optional[MatthewRecords] = read_as[MatthewRecords](&file.text)
+    if records is not None:
+        return check need_some(file, from_matthew(&file.name, &records))
+    const chain: Optional[MariaChain] = read_as[MariaChain](&file.text)
+    if chain is not None:
+        return check need_some(file, from_maria(&file.name, &chain))
+    raise Problem(message=f"I don't know what “{file.name}” is. I read CSV files, and the JSON files of Maria, Paul, Matthew and mine.")
+
+# Gets a file, tells if it is written in JSON.
+# Needed because a name can lie.
+manual fn is_json(file: &HandedFile) -> bool:
+    const start: str = file.text.strip()[:1]
+    return start == "{" or start == "["
+
+# Gets a table, gives what the code finds in it as evidence.
+# Needed because data proves, once calculated.
+priv manual fn from_table(file: &HandedFile) -> vector[Evidence] raises Problem:
+    mut found: vector[Evidence] = []
+    for fact in findings_in(&check table_in(&file.name, &file.text)):
+        found.push(Evidence(fact=fact, source=file.name.copy(), kind="data", on=today()))
+    if len(found) == 0:
+        raise Problem(message=f"“{file.name}” proves nothing: too few rows, or nothing that moves. I need dates, figures or answers, over ten rows or more.")
+    return found
+
+# Gets a file and what was found in it, refuses it when it is empty.
+# Needed so that nobody believes that it helped.
+priv manual fn need_some(file: &HandedFile, owned found: vector[Evidence]) -> vector[Evidence] raises Problem:
+    if len(found) == 0:
+        raise Problem(message=f"“{file.name}” is empty.")
+    return found

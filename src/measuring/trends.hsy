@@ -1,0 +1,85 @@
+import math
+import stats
+from stats import StatsError
+from measuring.column import moments_of, numbers_of
+from measuring.figures import change_text, figure
+from measuring.periods import Period, periods_of
+from measuring.table import Table
+
+# The fewest periods a trend needs, how straight it must be, and the smallest change that counts; under the last two,
+# nothing moves.
+comptime FEWEST: size = 4
+comptime STRAIGHT: f64 = 0.7
+comptime MOVES: f64 = 0.1
+comptime LOOSE: f64 = 0.4
+# The fewest rows for their number to tell something.
+comptime ROWS: size = 10
+
+# Gets a table, gives what goes up, goes down or stays flat over time in it, in sentences.
+# Needed because a trend is the best proof, or the worst news.
+manual fn trends_in(table: &Table) -> vector[str]:
+    const moments: Optional[vector[Optional[f64]]] = moments_of(table)
+    mut found: vector[str] = []
+    if moments is None:
+        return found
+    mut ones: vector[Optional[f64]] = []
+    for _ in range(len(table.rows)):
+        ones.push(1.0)
+    mut counts: vector[f64] = []
+    const periods: vector[Period] = periods_of(&moments, &ones, True)
+    for one in &periods:
+        counts.push(f64(one.rows))
+    if len(table.rows) >= ROWS:
+        add_trend(&mut found, f"“{table.name}”", " entries", &periods, &counts)
+    for c in range(len(table.columns)):
+        const numbers: Optional[vector[Optional[f64]]] = numbers_of(table, c)
+        if numbers is not None:
+            const (kept, means): (vector[Period], vector[f64]) = means_of(&periods_of(&moments, &numbers, False))
+            add_trend(&mut found, f"“{table.columns[c]}”", "", &kept, &means)
+    return found
+
+# Gets periods, gives those with rows and the average of each.
+# Needed because an empty month has no average.
+priv manual fn means_of(periods: &vector[Period]) -> (vector[Period], vector[f64]):
+    mut kept: vector[Period] = []
+    mut means: vector[f64] = []
+    for one in periods:
+        if one.rows > 0:
+            kept.push(one.copy())
+            means.push(one.total / f64(one.rows))
+    return (kept, means)
+
+# Gets what is measured, its unit, periods and a value for each, adds the sentence that tells how it moves, if it is clear.
+# Needed because Judas never calls a zigzag a trend.
+priv manual fn add_trend(found: &mut vector[str], owned what: str, unit: &str, periods: &vector[Period], values: &vector[f64]):
+    const count: size = len(values)
+    if count < FEWEST or values[0] == 0.0:
+        return
+    const first: f64 = values[0]
+    const last: f64 = values[count - 1]
+    const change: f64 = math.abs((last - first) / first)
+    const line: f64 = math.abs(straightness(values))
+    const span: str = f"from {figure(first)}{unit} in {periods[0].name} to {figure(last)}{unit} in {periods[count - 1].name}"
+    if line >= STRAIGHT and change >= MOVES:
+        found.push(f"{what} {"goes up" if last > first else "goes down"} over time: {span} ({change_text(first, last)}).")
+    elif line < LOOSE and change < MOVES and has_moved(values):
+        found.push(f"{what} stays flat over time: {span}.")
+
+# Gets values, gives how close they are to a straight line, from -1 to 1.
+# Needed to tell a trend from noise.
+priv manual fn straightness(values: &vector[f64]) -> f64:
+    mut places: vector[f64] = []
+    for i in range(len(values)):
+        places.push(f64(i))
+    try:
+        return check stats.correlation(&places, values)
+    except StatsError as _e:
+        return 0.0
+
+# Gets values, tells if they are not all the same.
+# Needed because a table with one row a month always has the same number of rows.
+priv manual fn has_moved(values: &vector[f64]) -> bool:
+    for one in values:
+        if one != values[0]:
+            return True
+    return False

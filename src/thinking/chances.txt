@@ -1,0 +1,15 @@
+Somebody wants to overcome a risk of their project. With the means they have, how realistic is it? Answer with a single word from this list.
+easy : they can do it alone, in a few days, with what they have
+hard : it takes weeks, money or the agreement of others, but it can be done
+unlikely : it is out of their hands, or far beyond their means
+
+Examples:
+Means: a small boat, your brother. Risk: The council postpones its answer. Answer: Bring twenty islanders to the meeting. = hard
+Means: a small boat, your brother. Risk: Nobody knows the timetable. Answer: Put a poster at the harbour. = easy
+Means: a small boat, 500. Risk: The boat is too small. Answer: Buy a bigger ferry. = unlikely
+Means: 9000, two puppeteers. Risk: The hall is not free on Sundays. Answer: Sign for the year with the owner. = hard
+Means: 9000, two puppeteers. Risk: A puppet breaks during a show. Answer: Keep a spare one behind the stage. = easy
+Means: three evenings a week. Risk: The race is full. Answer: Convince the organisers to move the date. = unlikely
+Means: three evenings a week. Risk: You skip training when it rains. Answer: Find a partner who waits for you. = easy
+
+Means:

@@ -1,0 +1,17 @@
+from measuring.links import links_in
+from measuring.shares import averages_in, gaps_in, shares_in
+from measuring.table import Table
+from measuring.trends import trends_in
+
+# The most findings kept from one table.
+comptime MOST: size = 10
+
+# Gets a table, gives what it shows, in sentences, the most telling first.
+# Needed because the code does every calculation, the model none.
+manual fn findings_in(table: &Table) -> vector[str]:
+    mut found: vector[str] = trends_in(table)
+    found.extend(links_in(table))
+    found.extend(gaps_in(table))
+    found.extend(shares_in(table))
+    found.extend(averages_in(table))
+    return found[:MOST] if len(found) > MOST else found

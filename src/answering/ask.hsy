@@ -1,0 +1,15 @@
+from exporting.handed_file import HandedFile
+
+# What the page asks: what to do, the project and the part of it this is about, the words typed, and the files given.
+manual struct Ask:
+    action: str
+    project: str = ""
+    part: str = ""
+    value: str = ""
+    files: vector[HandedFile] = []
+
+# Something the person can click next: its words, the question it stands for and what it asks.
+manual struct Choice:
+    label: str
+    question: str
+    ask: Ask

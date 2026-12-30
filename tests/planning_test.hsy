@@ -1,0 +1,91 @@
+from testing import equal, expect
+from planning.book import Book, free_title, project_meant
+from planning.claim import Claim, standing, weakest
+from planning.evidence import Evidence
+from planning.judging import add_verdict, balance, holes_text, word_for
+from planning.naming import clean_title
+from planning.parts import next_part, set_part
+from planning.past import is_past
+from planning.project import Project
+from planning.proving import add_evidence, closest, drop_source
+
+# Gives a project whose card is full and that rests on two things.
+# Needed by the tests.
+managed fn sample() -> Project:
+    return Project(title="Bookshop", goal="Open a bookshop", deadline="June 2099", means="12000 euros", done=["You visited three shops."], claims=[Claim(claim="People buy."), Claim(claim="A place is free.")])
+
+# Checks that the card is asked in order, a vague part once more, a hole never again.
+# Needed because nobody wants to be asked twice.
+@test
+managed fn card():
+    one = Project(title="Bookshop")
+    equal(next_part(one), "goal")
+    set_part(one, "goal", "Open a bookshop", False)
+    set_part(one, "deadline", "soon", True)
+    equal(next_part(one), "deadline")
+    one.pushed.push("deadline")
+    equal(next_part(one), "means")
+    one.weak.push("means")
+    set_part(one, "done", "Nothing yet.", False)
+    equal(next_part(one), "")
+    set_part(one, "done", "You bought a shelf.", False)
+    equal(one.done, ["You bought a shelf."])
+    equal(holes_text(one), "Still vague: the deadline, the means.")
+
+# Checks the rules of the verdict.
+# Needed because a project is only solid when facts say so.
+@test
+managed fn verdicts():
+    one = sample()
+    equal(word_for(one, "realistic"), "shaky")
+    equal(balance(one), "It rests on 2 things: nothing is proven.")
+    one.claims[0].supported_by.push("31 of 40 paid.")
+    equal(word_for(one, "realistic") + word_for(one, "ambitious") + word_for(one, "impossible"), "solidshakyunrealistic")
+    one.weak.push("means")
+    equal(word_for(one, "realistic"), "shaky")
+    one.weak = []
+    one.claims[1].contradicted_by.push("The town said no.")
+    equal(word_for(one, "realistic") + "/" + weakest(one.claims), "unrealistic/A place is free.")
+    one.claims[1].supported_by.push("The town said yes.")
+    equal(standing(one.claims[1]) + word_for(one, "realistic"), "disputedshaky")
+
+# Checks what Judas says when he changes his mind, or does not.
+# Needed because he must say why.
+@test
+managed fn minds():
+    one = sample()
+    add_verdict(one, "shaky", "Nobody paid.")
+    equal(one.verdicts[0].changed, "")
+    one.news = ["31 of 40 paid."]
+    add_verdict(one, "solid", "They paid.")
+    expect(one.verdicts[1].changed.ends_with("What changed my mind: 31 of 40 paid."))
+    one.news = ["It rained."]
+    add_verdict(one, "solid", "They paid.")
+    equal(one.verdicts[2].changed, "What is new: It rained. It does not change my verdict.")
+
+# Checks that a file takes its proofs away with it, and that only facts are weighed.
+# Needed because a proof is only worth its source.
+@test
+managed fn evidence():
+    one = sample()
+    given = [Evidence(fact="31 of 40 paid.", source="survey.csv", kind="data"), Evidence(fact="Trust: it takes time.", source="paul.json", kind="principle")]
+    equal(add_evidence(one, given), 2)
+    equal(add_evidence(one, given), 0)
+    equal(one.fresh, ["31 of 40 paid."])
+    one.claims[0].supported_by.push("31 of 40 paid.")
+    drop_source(one, "survey.csv")
+    equal(standing(one.claims[0]), "assumed")
+    equal(len(one.evidence) + len(one.fresh), 1)
+    equal(closest(["Rain falls.", "People buy books."], "Will people buy?", 1), ["People buy books."])
+
+# Checks which project a message is about, and the dates that are over.
+# Needed because a verdict must not go to another project.
+@test
+managed fn finding():
+    book = Book(projects=[sample(), Project(title="The bookshop café")])
+    equal(project_meant(book, "how is the bookshop café doing?", "Bookshop"), "The bookshop café")
+    equal(project_meant(book, "how is it doing?", "bookshop") + project_meant(book, "how is it doing?", ""), "bookshop")
+    equal(free_title(book, "Bookshop"), "Bookshop 2")
+    equal(clean_title(" the shop, *again* "), "The shop again")
+    expect(is_past("March 2026", "2026-12-30") and is_past("before 2026", "2027-01-01") and not is_past("dec 2026", "2026-12-30"))
+    expect(not is_past("in eight months", "2026-12-30") and not is_past("5000 books by 2027", "2026-12-30"))

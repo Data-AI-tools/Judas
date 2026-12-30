@@ -1,0 +1,59 @@
+from testing import equal, expect
+from exporting.exporting import json_file, projects_in
+from planning.claim import Claim, standing
+from planning.project import Project
+from thinking.copying import is_copied
+from thinking.counting import has_only_given
+from thinking.orders import order_in
+from thinking.reading import first_sentences, is_borrowed, line_after, numbered
+from thinking.watching import is_plain_danger
+
+# Gets a message, gives the order it is, as one text.
+# Needed to compare them.
+managed fn order(text: str) -> str:
+    found = order_in(text)
+    return "none" if found is None else f"{found.action}|{found.value}"
+
+# Checks which messages are orders, and which are only somebody talking.
+# Needed because nothing must be deleted by a sentence.
+@test
+managed fn orders():
+    equal(order("Export the bookshop please") + order("open the bookshop"), "export|open|")
+    equal(order("delete Bookshop"), "forget_first|")
+    equal(order("rename it to The old Pages"), "rename|The old Pages")
+    equal(order("Call it Pages"), "rename|Pages")
+    equal(order("What's the next step?") + order("judge it again!"), "step|judge|")
+    equal(order("I had to remove the second shop from my plan because of the bank"), "none")
+    equal(order("rename it") + order("") + order("what if I open on Sundays?"), "nonenonenone")
+
+# Checks that Judas gives no figure that he was not given.
+# Needed because an invented figure is worse than none.
+@test
+managed fn figures():
+    expect(has_only_given("You have 12,000 euros.", "12000 euros", 0) and has_only_given("You have 12000 euros.", "12,000 euros", 0))
+    expect(not has_only_given("You need 30000 euros.", "12000 euros", 0))
+    expect(has_only_given("Ask 20 people.", "", 2) and not has_only_given("Ask 200 people.", "", 2))
+    expect(is_copied("So: the seats you sold leave me little to say.", "verdicts") and not is_copied("You have 12000 euros and no buyer.", "verdicts"))
+    expect(is_borrowed("Ask the ferry company.", "a bookshop") and not is_borrowed("Buy a ferry.", "my ferry"))
+
+# Checks what is kept of what the model writes.
+# Needed because it is never as expected.
+@test
+managed fn texts():
+    equal(line_after("Title: **Shop**\nMeans: missing\nGoal: open — now", "goal"), "Open, now")
+    equal(line_after("Title: Shop\nMeans: Missing", "Means"), "")
+    equal("/".join(numbered("1. First\n2.\n3. Third\n12 men")), "First/Third")
+    equal(first_sentences("One. Two? Three", 3), "One. Two?")
+    expect(is_plain_danger("I want to end my life by June") and not is_plain_danger("I want to end my contract"))
+
+# Checks that a project exported comes back the same.
+# Needed because the other tools and other computers read this file.
+@test
+managed fn files():
+    one = Project(title="Bookshop", goal="Open", done=["You bought a shelf."], claims=[Claim(claim="People buy.", supported_by=["31 of 40 paid."])], weak=["means"])
+    file = json_file([one], "My: shop")
+    equal(file.name, "my-shop.json")
+    expect("\"standing\": \"proven\"" in file.text and "\"vague\"" in file.text)
+    back = projects_in(file.text)
+    equal(back[0].title + standing(back[0].claims[0]), "Bookshopproven")
+    equal(len(projects_in("{\"records\": []}")), 0)

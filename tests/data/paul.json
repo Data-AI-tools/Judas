@@ -1,0 +1,18 @@
+{
+ "concept": "Trust",
+ "principles": [
+  {
+   "name": "Repeated proof",
+   "statement": "People trust what held several times.",
+   "first_principle": false,
+   "sub_principles": [
+    {
+     "name": "Memory",
+     "statement": "The past is kept.",
+     "first_principle": true,
+     "sub_principles": []
+    }
+   ]
+  }
+ ]
+}

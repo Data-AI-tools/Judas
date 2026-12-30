@@ -1,0 +1,47 @@
+from answering.ask import Ask
+from answering.browsing import answer_browse
+from answering.evidence_answers import answer_attach, answer_import
+from answering.option_answers import answer_night, answer_options
+from answering.project_answers import answer_forget, answer_open, answer_refute, answer_step_done
+from answering.reply import Reply
+from answering.sharing_answers import answer_export
+from answering.source_answers import answer_drop_source, answer_source
+from answering.writing import reply_with
+from common.problem import Problem
+
+# Gets what the page asks and the model is not needed for, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer.
+manual fn reply_to(ask: &Ask) -> Reply:
+    try:
+        if ask.action == "options":
+            return check answer_options()
+        if ask.action == "browse":
+            return check answer_browse(ask)
+        if ask.action == "night":
+            return check answer_night(ask)
+        if ask.action == "import":
+            return check answer_import(ask)
+        if ask.action == "attach":
+            return check answer_attach(&ask.project)
+        if ask.action == "source":
+            return check answer_source(&ask.value)
+        if ask.action == "drop_source":
+            return check answer_drop_source(ask)
+        return check reply_on_projects(ask)
+    except Problem as e:
+        return reply_with(e.message.copy())
+
+# Gets a request about a project already there, gives the answer.
+# Needed to keep each subject apart.
+priv manual fn reply_on_projects(ask: &Ask) -> Reply raises Problem:
+    if ask.action == "export":
+        return check answer_export(&ask.project)
+    if ask.action == "open":
+        return check answer_open(&ask.project)
+    if ask.action == "refute":
+        return check answer_refute(ask)
+    if ask.action == "step_done":
+        return answer_step_done(&ask.project)
+    if ask.action == "forget_first" or ask.action == "forget_project":
+        return check answer_forget(&ask.project, ask.action == "forget_project")
+    return reply_with("Then nothing changes.")

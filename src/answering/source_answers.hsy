@@ -1,0 +1,48 @@
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import ask_for, choice, reply_with
+from common.problem import Problem
+from planning.book import Book, need_project
+from planning.proving import drop_source
+from storing.book_file import load_book, save_book
+
+# Gets the book, gives the names of the files its evidence comes from, each one once.
+# Needed for the left side of the page; what the person said has no file.
+manual fn sources_of(book: &Book) -> vector[str]:
+    mut names: vector[str] = []
+    for project in &book.projects:
+        for one in &project.evidence:
+            if one.source != "you" and one.source not in names:
+                names.push(one.source.copy())
+    return names
+
+# Gets the name of a file, shows what Judas kept of it and for which project.
+# Needed because a proof must be open to check.
+manual fn answer_source(name: &str) -> Reply raises Problem:
+    const book: Book = check load_book()
+    mut reply: Reply = reply_with(f"What I kept of “{name}”")
+    for project in &book.projects:
+        mut facts: vector[str] = []
+        for one in &project.evidence:
+            if one.source == name:
+                facts.push(one.fact.copy())
+        if len(facts) > 0:
+            mut row: Row = Row(name=project.title.copy(), text="\n".join(&facts))
+            row.choices.push(choice("drop_source", "Take it out", f"Take “{name}” out of {project.title}", &project.title, name))
+            reply.rows.push(row)
+    if len(reply.rows) == 0:
+        raise Problem(message=f"I have nothing left of “{name}”.")
+    return reply
+
+# Gets a project and a file, takes the file out of it, and judges again if there was a verdict.
+# Needed when a file was wrong or meant for another project.
+manual fn answer_drop_source(ask: &Ask) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, &ask.project)
+    drop_source(&mut book.projects[at], &ask.part)
+    mut reply: Reply = Reply(said="It's out, and so is everything it proved.", project=ask.project.copy())
+    if len(book.projects[at].verdicts) > 0:
+        book.projects[at].news.push(f"“{ask.part}” no longer counts.")
+        reply.then = ask_for("judge", &ask.project, "")
+    check save_book(&book)
+    return reply

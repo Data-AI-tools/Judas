@@ -1,0 +1,41 @@
+from common.problem import Problem
+from common.words import capital, first_among
+from planning.parts import part_of, set_part
+from planning.project import Project
+from thinking.brain import Brain
+from thinking.counting import has_only_given, numbers_in
+from thinking.prompt import sorting_prompt, writing_prompt
+from thinking.reading import first_sentences, is_borrowed, tidy
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The words that hide a figure, when there is none beside them.
+comptime LOOSE: str = " some enough bit little lot lots soon someday eventually asap maybe probably "
+
+# Gets a part of a card and what it says, tells if it hides behind vague words.
+# Needed because a sceptic does not let it pass.
+manual fn is_vague(model: &Brain, part: &str, words: &str) -> bool raises Problem:
+    if len(numbers_in(words)) == 0 and first_among(words, &LOOSE) != "":
+        return True
+    return (check sort_text(model, &sorting_prompt("clarity"), &f"{capital(part)}: {on_one_line(words, SHORTEST)}")) == 1
+
+# Gets a project and what somebody wants to do, tells if it would hurt somebody.
+# Needed because Judas helps with none of that.
+manual fn is_harm(model: &Brain, words: &str) -> bool raises Problem:
+    return (check sort_text(model, &sorting_prompt("harms"), &on_one_line(words, SHORTEST * 2))) == 1
+
+# Gets a project, a part of its card and news about it, writes this part again.
+# Needed because news says what changed, not the whole card.
+manual fn update_part(model: &Brain, project: &mut Project, part: &str, words: &str) raises Problem:
+    const before: str = part_of(project, part)
+    const given: str = f"{capital(part)}: {"unknown" if before == "" else on_one_line(&before, SHORTEST)}\nThey say: {on_one_line(words, LONGEST)}\n"
+    const said: str = first_sentences(&tidy(&(check write_out(model, &writing_prompt("updates"), &given, "Now:", 60, 0.1)).split("\n")[0]), 1)
+    const now: str = said if said != "" and is_faithful(&said, &given) else tidy(&on_one_line(words, SHORTEST))
+    const theirs: str = f"{now} ".replace(" my ", " your ").replace(" our ", " your ").replace(" me ", " you ").strip()
+    set_part(project, part, &theirs, check is_vague(model, part, &theirs))
+
+# Gets what the model wrote and what was said, tells if it adds no figure and nothing of its own examples.
+# Needed because a small model takes its examples for the project.
+manual fn is_faithful(said: &str, words: &str) -> bool:
+    return has_only_given(said, words, 0) and not is_borrowed(said, words)

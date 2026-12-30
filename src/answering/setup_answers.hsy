@@ -1,0 +1,63 @@
+from answering.asking import ask_next
+from answering.reply import Reply
+from answering.writing import choice
+from common.problem import Problem
+from common.words import words_of
+from planning.book import Book, free_title, need_project
+from planning.parts import set_part
+from planning.project import Project
+from planning.proving import add_evidence
+from storing.book_file import load_book, save_book
+from thinking.brain import Brain
+from thinking.checking_card import is_harm
+from thinking.hearing import is_skip
+from thinking.hearing_project import hear
+
+# Gets what somebody wants to achieve and whether it was already found harmless, starts a project with it.
+# Needed as the way in; the evidence that waited for a project goes to it.
+manual fn answer_project(words: &str, sure: bool, model: &Brain) -> Reply raises Problem:
+    if not sure and check is_harm(model, words):
+        mut refusal: Reply = Reply(title="Not with me.", said="I judge projects, and this one looks like somebody gets hurt or cheated. I won't help with that.")
+        refusal.choices.push(choice("project", "That's not what I meant", "That's not what I meant", "", ""))
+        refusal.choices[0].ask.value = words.copy()
+        return refusal
+    mut book: Book = check load_book()
+    mut project: Project = Project(title="")
+    _ = check hear(model, &mut project, words, "")
+    project.title = free_title(&book, &project.title)
+    _ = add_evidence(&mut project, &book.waiting)
+    book.waiting = []
+    mut reply: Reply = ask_next(&mut project)
+    reply.title = f"“{project.title}”. Convince me."
+    book.projects.push(project)
+    check save_book(&book)
+    return reply
+
+# Gets a project, the part of its card Judas asked for and the answer, writes it, and asks for the next one.
+# Needed because a project is set up by talking; what somebody does not know stays as a hole, and is said to be one.
+manual fn answer_part(title: &str, part: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    mut before: str = ""
+    if is_skip(words):
+        if part not in book.projects[at].weak:
+            book.projects[at].weak.push(part.copy())
+        if part not in book.projects[at].pushed:
+            book.projects[at].pushed.push(part.copy())
+        before = "Then it's a hole, and I count it as one."
+    elif is_nothing(words) and (part == "done" or part == "means"):
+        set_part(&mut book.projects[at], part, "Nothing yet.", False)
+        before = "Nothing. At least that's honest."
+    else:
+        const pushed: bool = part in book.projects[at].pushed
+        const answers: bool = check hear(model, &mut book.projects[at], words, part)
+        before = "Noted, but that's not what I asked." if not answers else "Still vague. I'll remember it." if pushed and part in book.projects[at].weak else ""
+    mut reply: Reply = ask_next(&mut book.projects[at])
+    reply.said = f"{before} {reply.said}".strip()
+    check save_book(&book)
+    return reply
+
+# Gets an answer, tells if it says that there is nothing.
+# Needed because nothing is a clear answer.
+manual fn is_nothing(words: &str) -> bool:
+    return f"|{" ".join(&words_of(words))}|" in "|no|nothing|nothing yet|not yet|none|nothing at all|nothing for now|nothing so far|nope|zero|not much|nothing really|"

@@ -1,0 +1,28 @@
+import fs
+import os
+from common.files import need_folder
+from common.problem import Problem
+
+# Gives the folder where Judas keeps everything.
+# Needed because the projects and the options must be found again next time.
+manual fn home() -> str raises Problem:
+    const chosen: Optional[str] = os.env("JUDAS_HOME")
+    if chosen is not None and chosen != "":
+        return chosen
+    const user: Optional[str] = os.env("HOME")
+    if user is None:
+        raise Problem(message="The home folder cannot be found. Say where to keep the projects with JUDAS_HOME.")
+    return fs.join(&user, ".judas")
+
+# Gives the address of the program that holds the model, or nothing when Judas loads the model.
+# Needed when several programs share one model, as in containers.
+manual fn model_address() -> str:
+    const given: Optional[str] = os.env("JUDAS_AI")
+    return given if given is not None else ""
+
+# Gets the name of a file, gives its path in Judas's folder.
+# Needed for the projects and the options.
+manual fn home_file(name: &str) -> str raises Problem:
+    const folder: str = check home()
+    check need_folder(&folder)
+    return fs.join(&folder, name)

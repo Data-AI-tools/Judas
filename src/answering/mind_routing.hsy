@@ -1,0 +1,89 @@
+from answering.ask import Ask
+from answering.asking import question_for, reason_to_ask
+from answering.helping import without_model
+from answering.judging_answers import answer_claims, answer_judge, answer_step
+from answering.message_answer import answer_message
+from answering.news_answers import answer_news, answer_question
+from answering.option_answers import answer_choose
+from answering.reply import Reply
+from answering.routing import reply_to
+from answering.safety import refuse_kindly
+from answering.setup_answers import answer_part, answer_project
+from answering.weighing_answers import answer_weigh
+from answering.writing import reply_with
+from common.problem import Problem
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.ending import is_agreement, is_refusal
+from thinking.mind import Mind
+from thinking.orders import order_in
+from thinking.understanding import aim_of
+from thinking.waking import wake
+from thinking.watching import is_plain_danger
+
+# Gets what the page asks, tells if the model may be needed to answer it.
+# Needed so that everything else works while the model is busy.
+manual fn needs_mind(ask: &Ask) -> bool:
+    return f" {ask.action} " in " question confirm answer news project claims weigh judge step choose_model "
+
+# Gets a request that needs the model, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer.
+manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply:
+    try:
+        if ask.action == "choose_model":
+            return check answer_choose(ask, mind)
+        if ask.action == "question":
+            return check answer_message(ask, mind)
+        if ask.action == "confirm":
+            return check answer_confirm(ask, mind)
+        if not check wake(mind) or mind.model is None:
+            return without_model()
+        if ask.action == "answer" or ask.action == "news":
+            return check answer_following(ask, mind)
+        return check answer_action(ask, &mind.model)
+    except Problem as e:
+        return Reply(title=e.message.copy(), project=ask.project.copy())
+
+# Gets a click, or what Judas goes on with, gives the answer.
+# Needed for everything that says plainly what it wants.
+priv manual fn answer_action(ask: &Ask, model: &Brain) -> Reply raises Problem:
+    if ask.action == "project":
+        return check answer_project(&ask.value, True, model)
+    if ask.action == "claims":
+        return check answer_claims(&ask.project, model)
+    if ask.action == "weigh":
+        return check answer_weigh(&ask.project, model)
+    if ask.action == "judge":
+        return check answer_judge(&ask.project, model)
+    return check answer_step(&ask.project, model)
+
+# Gets what Judas asked and the words typed, reads them as the answer; a question or an order comes first.
+# Needed because people ask why before they answer; the question of Judas stays open then.
+priv manual fn answer_following(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const words: str = ask.value.strip()
+    if is_plain_danger(&words):
+        return refuse_kindly()
+    if order_in(&words) is not None:
+        return check answer_message(&Ask(action="question", project=ask.project.copy(), value=words), mind)
+    if mind.model is None:
+        return without_model()
+    if words.ends_with("?"):
+        const aim: Aim = check aim_of(&mind.model, &words, True)
+        if aim == Aim.Question or aim == Aim.Help:
+            const about_me: bool = ask.action == "answer" and words.lower().starts_with("why") and len(words) < 30
+            mut reply: Reply = Reply(said=reason_to_ask(&ask.part), project=ask.project.copy()) if about_me else check answer_question(&ask.project, &words, &mind.model)
+            reply.last = question_for(&ask.part) if ask.action == "answer" else "So, what came out of it?"
+            reply.following = Ask(action=ask.action.copy(), project=ask.project.copy(), part=ask.part.copy())
+            return reply
+    return check answer_news(&ask.project, &words, &mind.model) if ask.action == "news" else check answer_part(&ask.project, &ask.part, &words, &mind.model)
+
+# Gets what Judas wants a yes for and, after the first line, the words typed, does what they mean.
+# Needed because people type rather than click; what does not answer him is a new message.
+priv manual fn answer_confirm(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const lines: vector[str] = ask.value.split("\n")
+    const words: str = "\n".join(&lines[1:]).strip()
+    if is_refusal(&words):
+        return reply_with("Then nothing changes.")
+    if is_agreement(&words):
+        return reply_to(&Ask(action=lines[0].copy(), project=ask.project.copy()))
+    return check answer_message(&Ask(action="question", project=ask.project.copy(), value=words), mind)

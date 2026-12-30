@@ -1,0 +1,35 @@
+from common.words import first_among, words_of
+
+# What a message plainly asks to do with a project: what to do, and the words given.
+manual struct Order:
+    action: str
+    value: str = ""
+
+# Gets a message, gives the order it is, or none.
+# Needed to answer at once and surely, without the model; anything longer is part of the conversation. The words come
+# without their “'s”: “what's next” is “what next”.
+manual fn order_in(text: &str) -> Optional[Order]:
+    const words: vector[str] = words_of(text)
+    if len(words) == 0 or len(words) > 12:
+        return None
+    const plain: str = " ".join(&words)
+    if len(words) < 9 and (words[0] == "export" or words[0] == "download" or "json" in words):
+        return Order(action="export")
+    if words[0] == "rename" or plain.starts_with("call it "):
+        const given: str = after(text, " to ") if words[0] == "rename" else after(text, "call it ")
+        return Order(action="rename", value=given) if given != "" else None
+    if len(words) < 8 and first_among(&words[0], " delete remove erase ") != "":
+        return Order(action="forget_first")
+    if len(words) < 8 and words[0] == "open":
+        return Order(action="open")
+    if f"|{plain}|" in "|judge it|judge it again|judge again|judge this|judge my project|look again|check again|what your verdict|your verdict|verdict|":
+        return Order(action="judge")
+    if f"|{plain}|" in "|next step|the next step|what the next step|what is the next step|what next|what is next|what now|now what|what should i do next|what should i do now|what do i do now|what do i do next|where do i start|where should i start|":
+        return Order(action="step")
+    return None
+
+# Gets a text and a piece of it, gives what comes after its first time.
+# Needed to keep the words as they were typed.
+priv manual fn after(text: &str, piece: &str) -> str:
+    const at: Optional[size] = text.lower().find(piece)
+    return text.byte_slice(at + byte_len(piece), byte_len(text)).strip() if at is not None else ""

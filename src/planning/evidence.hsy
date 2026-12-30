@@ -1,0 +1,12 @@
+# Something that speaks for or against a project: what it says in one sentence, the file it comes from or “you”, what
+# it is worth (`data`, `figures`, `done`, `word`, `principle` or `record`) and the day it came.
+manual struct Evidence:
+    fact: str
+    source: str
+    kind: str
+    on: str = ""
+
+# Gets the kind of a piece of evidence, tells if it can prove something.
+# Needed because an opinion, a principle or a memory only gives a reason to believe.
+manual fn proves(kind: &str) -> bool:
+    return f" {kind} " in " data figures done "

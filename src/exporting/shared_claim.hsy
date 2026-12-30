@@ -1,0 +1,13 @@
+from planning.claim import Claim, standing
+
+# Something a project rests on, as it is exported: where it stands is written out, for the other tools.
+manual struct SharedClaim:
+    claim: str
+    standing: str = "assumed"
+    supported_by: vector[str] = []
+    contradicted_by: vector[str] = []
+
+# Gets a claim, gives it as it is exported.
+# Needed because where it stands is worked out, not kept.
+manual fn shared_claim(one: &Claim) -> SharedClaim:
+    return SharedClaim(claim=one.claim.copy(), standing=standing(one), supported_by=one.supported_by.copy(), contradicted_by=one.contradicted_by.copy())

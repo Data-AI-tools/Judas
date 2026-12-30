@@ -1,0 +1,19 @@
+from common.words import words_of
+from planning.days import MONTHS
+from planning.digits import number_in
+
+# Gets a deadline and a day such as `2026-12-30`, tells if the deadline is over: the last year it names, with its month
+# if it gives one. Needed because a model does not count days well.
+manual fn is_past(deadline: &str, now: &str) -> bool:
+    mut year: size = 0
+    mut month: size = 12
+    const months: vector[str] = MONTHS.lower().split()
+    for word in words_of(deadline):
+        if byte_len(word) == 4 and word >= "1900" and word <= "2999" and word[:1] < "3":
+            year = number_in(&word)
+        for i in range(len(months)):
+            if word == months[i] or (byte_len(word) == 3 and months[i].starts_with(&word)):
+                month = i + 1
+    const parts: vector[str] = now.split("-")
+    const here: size = number_in(&parts[0]) * 12 + number_in(&parts[1])
+    return year > 0 and year * 12 + month < here

@@ -1,0 +1,50 @@
+from common.problem import Problem
+from planning.naming import clean_title
+from planning.parts import PARTS, part_of, place_of, set_part
+from planning.project import Project
+from thinking.brain import Brain
+from thinking.checking_card import is_faithful, is_vague
+from thinking.prompt import writing_prompt
+from thinking.reading import line_after, tidy
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The words Judas uses to ask for each part, as the model reads them.
+comptime ASKED: str = "What will exist when you are done?|When?|What do you have for it? Money, time, people.|What exists today?"
+
+# Gets what somebody says of a project and the part Judas asked for, if any, writes it in its card, and tells if it
+# answers what was asked. Needed because people say several things at once, or something else.
+manual fn hear(model: &Brain, project: &mut Project, words: &str, asked: &str) -> bool raises Problem:
+    const before: str = f"Judas asked: {ASKED.split("|")[place_of(asked)]}\n" if asked != "" else ""
+    const text: str = f"\n{before}They say: {on_one_line(words, LONGEST)}\n"
+    const written: str = "Title:" + check write_out(model, &writing_prompt("cards"), &text, "Title:", 130, 0.1)
+    if project.title == "":
+        const title: str = line_after(&written, "Title")
+        project.title = clean_title(&(title if title != "" and is_faithful(&title, words) else words.copy()))
+    const answers: bool = said_of(&written, asked, words) != ""
+    mut elsewhere: bool = False
+    for part in PARTS.split():
+        const said: str = said_of(&written, &part, words)
+        const open: bool = part_of(project, &part) == "" or (part in project.weak and not answers)
+        if said != "" and (part == asked or open):
+            set_part(project, &part, &said, check is_vague(model, &part, &said))
+            elsewhere = elsewhere or part != asked
+    if (asked == "" and project.goal == "") or (asked != "" and not answers and not elsewhere):
+        const main: str = "goal" if asked == "" else asked.copy()
+        const plain: str = tidy(&on_one_line(words, SHORTEST))
+        set_part(project, &main, &plain, check is_vague(model, &main, &plain))
+    return asked == "" or answers or not elsewhere
+
+# Gets a card the model filled in, a part of it and what was said, gives this part when it is faithful, or nothing.
+# Needed because a card must hold their words, not the model's.
+priv manual fn said_of(written: &str, part: &str, words: &str) -> str:
+    const said: str = line_after(written, part) if part != "" else ""
+    if not is_faithful(&said, words):
+        return ""
+    return without_date(&said, &line_after(written, "Deadline")) if part == "goal" else said
+
+# Gets a goal and a deadline, gives the goal without the date.
+# Needed because the model leaves it there, and the date can change.
+priv manual fn without_date(goal: &str, deadline: &str) -> str:
+    const at: Optional[size] = goal.lower().find(&(" " + deadline.lower())) if deadline != "" else None
+    return goal.copy() if at is None or at == 0 else goal.byte_slice(0, at).strip()

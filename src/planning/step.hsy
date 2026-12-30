@@ -1,0 +1,11 @@
+# What can stop a step, how to overcome it, and how realistic that is: `easy`, `hard` or `unlikely`.
+manual struct Risk:
+    risk: str
+    overcome: str
+    realistic: str
+
+# The most direct step toward the goal, what to lean on to make it, and its risks.
+manual struct Step:
+    step: str
+    leverage: str
+    risks: vector[Risk] = []

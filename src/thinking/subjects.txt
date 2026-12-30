@@ -1,0 +1,24 @@
+A project rests on a claim. A fact comes in. Could this fact, alone, decide whether the claim is true? Most facts cannot, even when they come from the same project. Answer yes only when the fact measures, or settles, the very thing the claim says. Answer with a single word: yes or no.
+
+Examples:
+Claim: Enough islanders will pay to cross every week. Fact: 31 islanders out of 40 would pay for the ferry. = yes
+Claim: Enough islanders will pay to cross every week. Fact: “tickets” goes down over time: from 90 entries in May 2030 to 20 entries in September 2030 (-78%). = yes
+Claim: Enough islanders will pay to cross every week. Fact: In “survey”, “would pay” is “no” for 70 rows out of 100 (70%). = yes
+Claim: Enough islanders will pay to cross every week. Fact: In “survey”, “lives on the island” is “yes” for 90 rows out of 100 (90%). = no
+Claim: 3000 kroner are enough to repair the boat. Fact: “tickets” goes up over time: from 20 entries in May 2030 to 90 entries in September 2030 (+350%). = no
+Claim: 3000 kroner are enough to repair the boat. Fact: In “tickets”, “price” is 40 on average, and half are under 38 (200 rows). = no
+Claim: 3000 kroner are enough to repair the boat. Fact: The shipyard asks 9000 for the repair. = yes
+Claim: Your brother will work on it all year. Fact: 31 islanders out of 40 would pay for the ferry. = no
+Claim: Your brother will work on it all year. Fact: You visited two harbours. = no
+Claim: Your brother will work on it all year. Fact: Your brother found a job in Bergen. = yes
+Claim: The town hall will give a permit to a private ferry. Fact: The town hall refused again. = yes
+Claim: The town hall will give a permit to a private ferry. Fact: You wrote to the town hall. = no
+Claim: Two evenings a week are enough to rehearse. Fact: “seats sold” is highest when “day” is “sunday”: 48 on average, against 12 for the others. = no
+Claim: Families want to see puppets on Sundays. Fact: “seats sold” is highest when “day” is “sunday”: 48 on average, against 12 for the others. = yes
+Claim: Families want to see puppets on Sundays. Fact: In “survey”, “has children” is “yes” for 90 rows out of 100 (90%). = no
+Claim: Families want to see puppets on Sundays. Fact: In “survey”, “would come” is “no” for 88 rows out of 100 (88%). = yes
+Claim: Families want to see puppets on Sundays. Fact: The higher “rain”, the higher “seats sold”: they move together (correlation 0.61, over 80 rows). = no
+Claim: You can find a hall you can pay. Fact: You signed for the hall, 300 a month. = yes
+Claim: You can find a hall you can pay. Fact: You sold 60 tickets in two days. = no
+
+Claim:

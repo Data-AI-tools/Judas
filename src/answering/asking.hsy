@@ -1,0 +1,58 @@
+from answering.reply import Reply
+from answering.writing import ask_for
+from answering.ask import Ask
+from planning.parts import next_part, part_of
+from planning.project import Project
+
+# The longest words Judas throws back at somebody, in characters.
+comptime SHORT: size = 60
+
+# Gets a project, asks for the next part of its card, or goes on to look at what it rests on when nothing is missing.
+# Needed one question at a time; a vague part is challenged, once.
+manual fn ask_next(project: &mut Project) -> Reply:
+    const part: str = next_part(project)
+    mut reply: Reply = Reply(project=project.title.copy())
+    if part == "":
+        reply.said = "That will do. Now I look at what it really rests on."
+        reply.then = ask_for("claims", &project.title, "")
+        return reply
+    const vague: str = part_of(project, &part)
+    if vague != "":
+        project.pushed.push(part.copy())
+    reply.said = question_for(&part) if vague == "" else push_for(&part, &vague)
+    reply.following = Ask(action="answer", project=project.title.copy(), part=part)
+    return reply
+
+# Gets a part of a card, gives the question that asks for it.
+# Needed because Judas asks for facts, not for feelings.
+manual fn question_for(part: &str) -> str:
+    if part == "goal":
+        return "What will exist on the day you are done? One sentence."
+    if part == "deadline":
+        return "By when? Give me a date, not a mood."
+    if part == "means":
+        return "What do you have for it? How much money, how many hours a week, and who with you?"
+    return "What exists today? Not what you plan, what I could go and see."
+
+# Gets a part of a card, tells why Judas asks for it.
+# Needed because people ask why before they answer.
+manual fn reason_to_ask(part: &str) -> str:
+    if part == "goal":
+        return "Because I can't judge a wish. I judge something that will exist, or won't."
+    if part == "deadline":
+        return "Because without a date, nothing is ever late, and nothing is ever done."
+    if part == "means":
+        return "Because the gap between what you want and what you have is where projects die."
+    return "Because one thing that exists weighs more than ten that are planned."
+
+# Gets a part of a card and the vague words it holds, gives the question that challenges them.
+# Needed because a vague answer hides the weak spot of a project.
+priv manual fn push_for(part: &str, vague: &str) -> str:
+    const quoted: str = f"“{vague}”" if len(vague) <= SHORT else "That"
+    if part == "goal":
+        return f"{quoted} is a wish, not a goal. How will I know that it is reached? Give me a number, or a thing I can touch."
+    if part == "deadline":
+        return f"{quoted} is not in my calendar. Which month, which year?"
+    if part == "means":
+        return f"{quoted} doesn't pay for anything. How much money, how many hours a week, who exactly?"
+    return f"{quoted}? Name one thing that exists, that I could check."

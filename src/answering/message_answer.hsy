@@ -1,0 +1,64 @@
+from answering.ask import Ask
+from answering.helping import about_judas, polite_answer, without_model
+from answering.judging_answers import answer_judge, answer_step
+from answering.news_answers import answer_news, answer_question
+from answering.project_answers import answer_forget, answer_open, answer_rename
+from answering.reply import Reply
+from answering.safety import refuse_kindly
+from answering.setup_answers import answer_part, answer_project
+from answering.sharing_answers import answer_export
+from common.problem import Problem
+from planning.book import Book, need_project, project_meant
+from planning.parts import next_part
+from storing.book_file import load_book
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.mind import Mind
+from thinking.orders import Order, order_in
+from thinking.understanding import aim_of
+from thinking.waking import wake
+from thinking.watching import is_plain_danger
+
+# Gets a message typed by hand, answers it. A danger comes before anything else, then what is plainly an order.
+# Needed because people do not speak in commands.
+manual fn answer_message(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    if is_plain_danger(&ask.value):
+        return refuse_kindly()
+    const book: Book = check load_book()
+    const title: str = project_meant(&book, &ask.value, &ask.project)
+    const order: Optional[Order] = order_in(&ask.value)
+    if order is not None and f" {order.action} " not in " judge step ":
+        return check answer_order(&order, &title)
+    if not check wake(mind) or mind.model is None:
+        return without_model()
+    if order is not None:
+        return check answer_judge(&title, &mind.model) if order.action == "judge" else check answer_step(&title, &mind.model)
+    return check answer_aim(&ask.value, &title, check aim_of(&mind.model, &ask.value, len(book.projects) > 0), &mind.model)
+
+# Gets an order the model is not needed for and the project it is about, does it.
+# Needed so that it works at once.
+priv manual fn answer_order(order: &Order, title: &str) -> Reply raises Problem:
+    if order.action == "export":
+        return check answer_export(title)
+    if order.action == "open":
+        return check answer_open(title)
+    if order.action == "rename":
+        return check answer_rename(title, &order.value)
+    return check answer_forget(title, False)
+
+# Gets a message, the project it is about, if any, and what it asks for, answers it.
+# Needed to give each request to who can answer it.
+priv manual fn answer_aim(words: &str, title: &str, aim: Aim, model: &Brain) -> Reply raises Problem:
+    if aim == Aim.Help:
+        return about_judas()
+    if aim == Aim.Polite:
+        return polite_answer(words)
+    if aim == Aim.Project:
+        return check answer_project(words, False, model)
+    if title == "":
+        return Reply(said="Which project? Name it, or open it on the left.")
+    const book: Book = check load_book()
+    const part: str = next_part(&book.projects[check need_project(&book, title)])
+    if aim == Aim.Question:
+        return check answer_question(title, words, model)
+    return check answer_news(title, words, model) if part == "" else check answer_part(title, &part, words, model)

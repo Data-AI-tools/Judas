@@ -1,0 +1,53 @@
+import json
+from json import JsonError
+from exporting.maria_file import MariaChain
+from exporting.matthew_records import MatthewRecords
+from exporting.paul_file import PaulConcept, PaulPrinciple
+from planning.days import today
+from planning.evidence import Evidence
+
+# The most pieces of evidence taken from one file.
+comptime MOST: size = 60
+
+# Gets the text of a file and a type, gives what it holds if it is of this type, or nothing.
+# Needed to tell the files of each tool apart.
+manual fn read_as[T](text: &str) -> Optional[T]:
+    try:
+        return check json.parse[T](text)
+    except JsonError as _e:
+        return None
+
+# Gets the name of a file and a concept of Paul, gives its principles, two levels deep.
+# Needed as reasons to believe, never as proofs.
+manual fn from_paul(name: &str, concept: &PaulConcept) -> vector[Evidence]:
+    mut found: vector[Evidence] = []
+    for one in &concept.principles:
+        found.push(principle_of(name, one))
+        for under in &one.sub_principles:
+            found.push(principle_of(name, under))
+    return found[:MOST] if len(found) > MOST else found
+
+# Gets the name of a file and a principle, gives it as evidence.
+# Needed at each level.
+priv manual fn principle_of(name: &str, one: &PaulPrinciple) -> Evidence:
+    return Evidence(fact=f"{one.name.strip()}: {one.statement.strip()}" if one.statement.strip() != "" else one.name.strip(), source=name.copy(), kind="principle", on=today())
+
+# Gets the name of a file and records of Matthew, gives the moments still true in them, the latest ones.
+# Needed to know who is behind a project.
+manual fn from_matthew(name: &str, file: &MatthewRecords) -> vector[Evidence]:
+    mut found: vector[Evidence] = []
+    for record in &file.records:
+        for one in &record.memories:
+            if one.until == "" and one.memory.strip() != "":
+                found.push(Evidence(fact=one.memory.strip(), source=name.copy(), kind="record", on=one.on.copy()))
+    const ordered: vector[Evidence] = sorted(&found, by="on", reverse=True)
+    return ordered[:MOST] if len(ordered) > MOST else ordered
+
+# Gets the name of a file and a chain of Maria, gives what each of its parts looks at.
+# Needed because it holds what somebody's experience says, before the data confirms it.
+manual fn from_maria(name: &str, chain: &MariaChain) -> vector[Evidence]:
+    mut found: vector[Evidence] = []
+    for link in &chain.links:
+        const way: str = "low" if link.direction == "down" else "high"
+        found.push(Evidence(fact=f"Experience says that “{chain.name}” shows when “{link.name}” is {way} (weight: {link.weight}).", source=name.copy(), kind="principle", on=today()))
+    return found[:MOST] if len(found) > MOST else found

@@ -1,0 +1,45 @@
+from answering.reply import Reply, Row
+from answering.writing import ask_for
+from common.problem import Problem
+from common.words import capital
+from planning.book import Book, need_project
+from planning.claim import Claim
+from storing.book_file import load_book, save_book
+from thinking.brain import Brain
+from thinking.doubting import weigh
+from thinking.speaking import spark
+
+# Gets a project, weighs its new facts, says what they prove or destroy, and goes on to judge when that changes something.
+# Needed because this is where a hope becomes a fact, or falls.
+manual fn answer_weigh(title: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    const before: size = facts_used(&book.projects[at].claims)
+    const moved: vector[(str, str, str)] = check weigh(model, &mut book.projects[at])
+    mut reply: Reply = Reply(project=title.copy())
+    mut fallen: bool = False
+    for one in &moved:
+        const (claim, now, fact): (str, str, str) = one.copy()
+        book.projects[at].news.push(f"“{claim}” is now {now}.")
+        fallen = fallen or now == "contradicted"
+        if now == "proven" and reply.said == "":
+            reply.title = f"Proven: “{claim}”"
+            reply.said = check spark(model, &claim, &fact)
+        else:
+            reply.rows.push(Row(name=capital(&now), text=f"{claim}\n{fact}"))
+    if len(moved) == 0 and len(book.projects[at].verdicts) > 0:
+        reply.said = "It confirms what I already counted. It moves nothing else." if facts_used(&book.projects[at].claims) > before else "I weighed it. None of it says whether what your project rests on is true. Interesting is not proof."
+    elif len(moved) > 0 and reply.said == "":
+        reply.title = "This one hurts." if fallen else "Not so fast."
+    if len(book.projects[at].news) > 0 or len(book.projects[at].verdicts) == 0:
+        reply.then = ask_for("judge", title, "")
+    check save_book(&book)
+    return reply
+
+# Gets claims, gives how many facts speak for or against them.
+# Needed to tell a fact that confirms from one that says nothing.
+priv manual fn facts_used(claims: &vector[Claim]) -> size:
+    mut count: size = 0
+    for one in claims:
+        count += len(one.supported_by) + len(one.contradicted_by)
+    return count

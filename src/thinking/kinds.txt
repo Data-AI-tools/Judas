@@ -1,0 +1,27 @@
+Somebody gives news of their project. What does the news change? Answer with a single word from this list.
+goal : what they want to reach is now something else, bigger or smaller
+deadline : the date is moved, or made precise
+means : they have more or less money, time, people, tools or places than before
+done : they did something, or something happened: a step forward, an attempt, a refusal, a signature
+proof : a result, a figure or an opinion that tells whether it can work: a survey, sales, a test, what customers say
+
+Examples:
+in the end I only want one boat, not three = goal
+we'd rather sell the puppets than play with them = goal
+the summer is too early, let's say October = deadline
+I have until 2032 after all = deadline
+Sigrun joins us, she's a captain = means
+the bank lends me 9000 = means
+I only have my weekends now = means
+I lost my workshop = means
+I signed the contract with the harbour = done
+the town hall refused the permit = done
+the owner said no to the workshop, I have to look elsewhere = done
+the first puppet is finished = done
+31 islanders out of 40 would pay for the ferry = proof
+we sold 60 tickets in two days = proof
+nobody came to the test evening = proof
+my cousin thinks it will work = proof
+the ferry nearby went bankrupt last year = proof
+
+News:

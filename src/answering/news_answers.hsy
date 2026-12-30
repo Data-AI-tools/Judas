@@ -1,0 +1,69 @@
+from answering.reply import Reply
+from answering.writing import ask_for
+from common.problem import Problem
+from planning.book import Book, need_project
+from planning.days import today
+from planning.evidence import Evidence
+from planning.parts import part_of, set_part
+from planning.project import Project
+from planning.proving import add_evidence
+from storing.book_file import load_book, save_book
+from thinking.brain import Brain
+from thinking.card_text import card_text
+from thinking.counting import has_only_given, numbers_in
+from thinking.facts_text import fact_in
+from thinking.checking_card import update_part
+from thinking.speaking import answer_to
+from thinking.understanding import kind_of
+
+# Gets a project and news of it, writes it where it belongs, and goes on to weigh it or to judge again.
+# Needed because a verdict only holds until something changes.
+manual fn answer_news(title: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    const kind: str = check kind_of(model, words)
+    mut reply: Reply = Reply(project=title.copy())
+    if kind == "done" or kind == "proof":
+        const fact: str = check fact_in(model, words)
+        check note_fact(&mut book.projects[at], &mut reply, &fact, &kind)
+    else:
+        check update_part(model, &mut book.projects[at], &kind, words)
+        const now: str = part_of(&book.projects[at], &kind)
+        book.projects[at].news.push(f"your {kind} {"are" if kind == "means" else "is"} now “{now}”.")
+        reply.said = f"Noted. Your {kind}: “{now}”. That changes things, let me look again."
+        if kind == "goal" or is_outdated(&book.projects[at]):
+            book.projects[at].claims = []
+        reply.then = ask_for(&("claims" if len(book.projects[at].claims) == 0 else "judge"), title, "")
+    check save_book(&book)
+    return reply
+
+# Gets a project, tells if something it rests on speaks of a figure that its card no longer holds.
+# Needed because “12000 euros are enough” means nothing once there are 20000.
+priv manual fn is_outdated(project: &Project) -> bool:
+    for one in &project.claims:
+        if not has_only_given(&one.claim, &card_text(project), 0):
+            return True
+    return False
+
+# Gets a project, an answer, a fact and whether it is something done or a sign that it works, keeps it and says what
+# it is worth. Needed because an opinion is not a proof, whoever gives it.
+priv manual fn note_fact(project: &mut Project, reply: &mut Reply, fact: &str, kind: &str) raises Problem:
+    const worth: str = "done" if kind == "done" else "figures" if len(numbers_in(fact)) > 0 else "word"
+    if kind == "done":
+        set_part(project, "done", fact, False)
+        project.news.push(fact.copy())
+    const added: size = add_evidence(project, &[Evidence(fact=fact.copy(), source="you", kind=worth.copy(), on=today())])
+    if added == 0:
+        reply.said = "You told me that already."
+    elif worth == "word":
+        reply.said = f"Noted: “{fact}” That's an opinion, though. How many people, how much money, what date? A figure would move me."
+    else:
+        reply.said = f"Noted: “{fact}” I weigh it."
+        reply.then = ask_for("weigh", &project.title, "")
+
+# Gets a project and a question about it, answers.
+# Needed because a verdict is made to be argued with.
+manual fn answer_question(title: &str, words: &str, model: &Brain) -> Reply raises Problem:
+    const book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    return Reply(said=check answer_to(model, &book.projects[at], words), project=book.projects[at].title.copy())

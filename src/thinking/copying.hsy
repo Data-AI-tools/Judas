@@ -1,0 +1,15 @@
+from common.words import words_of
+from thinking.prompt import writing_prompt
+
+# How many words in a row make a copy.
+comptime RUN: size = 6
+
+# Gets what the model wrote and the name of its instructions, tells if a piece of it comes straight from them.
+# Needed because a small model sometimes answers with one of its examples, which is about nobody's project.
+manual fn is_copied(text: &str, name: &str) -> bool:
+    const rules: str = f" {" ".join(&words_of(&writing_prompt(name).rules))} "
+    const words: vector[str] = words_of(text)
+    for i in range(len(words)):
+        if i + RUN <= len(words) and f" {" ".join(&words[i:i + RUN])} " in rules:
+            return True
+    return False

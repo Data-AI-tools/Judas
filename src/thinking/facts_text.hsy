@@ -1,0 +1,34 @@
+from common.problem import Problem
+from planning.evidence import Evidence
+from planning.project import Project
+from planning.proving import closest
+from thinking.brain import Brain
+from thinking.counting import has_only_given
+from thinking.prompt import writing_prompt
+from thinking.reading import first_sentences, is_borrowed, tidy
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most facts the model is given at once.
+comptime FACTS: size = 5
+
+# Gets a project, what is looked for and what to write when there is nothing, gives the closest pieces of evidence as
+# the model reads them, those that prove nothing being marked. Needed to rest on them.
+manual fn facts_text(project: &Project, about: &str, none: &str) -> str:
+    mut lines: vector[str] = []
+    for one in &project.evidence:
+        const mark: str = "A principle: " if one.kind == "principle" else "From a record: " if one.kind == "record" else "Only an opinion: " if one.kind == "word" else ""
+        lines.push(mark + on_one_line(&one.fact, SHORTEST))
+    mut text: str = ""
+    for line in closest(&lines, about, FACTS):
+        text += f"- {line}\n"
+    if text == "":
+        return f"Facts:\n{none}" if none != "" else ""
+    return f"Facts:\n{text}"
+
+# Gets what somebody tells of their project, gives it as a fact that can be understood alone.
+# Needed because it is kept, weighed and exported.
+manual fn fact_in(model: &Brain, words: &str) -> str raises Problem:
+    const plain: str = on_one_line(words, LONGEST)
+    const said: str = first_sentences(&tidy(&(check write_out(model, &writing_prompt("facts"), &(plain + "\n"), "Fact:", 60, 0.1)).split("\n")[0]), 1)
+    return said if said != "" and has_only_given(&said, words, 0) and not is_borrowed(&said, words) else tidy(&on_one_line(words, SHORTEST))

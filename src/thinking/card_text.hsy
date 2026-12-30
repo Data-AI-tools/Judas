@@ -1,0 +1,30 @@
+from planning.claim import standing
+from planning.days import in_words, today
+from planning.parts import part_of
+from planning.project import Project
+from thinking.wording import SHORTEST, on_one_line
+
+# Gets a project, gives its card as the model reads it.
+# Needed for all that Judas writes about it.
+manual fn card_text(project: &Project) -> str:
+    return f"{on_one_line(&project.title, SHORTEST)}\nGoal: {line_of(project, "goal")}\nDeadline: {line_of(project, "deadline")}\nMeans: {line_of(project, "means")}\nDone: {line_of(project, "done")}\n"
+
+# Gets a project, gives its card on one line, with today's day.
+# Needed to judge whether the time is enough.
+manual fn card_line(project: &Project) -> str:
+    return f"{in_words(&today())}. Goal: {line_of(project, "goal")}. Deadline: {line_of(project, "deadline")}. Means: {line_of(project, "means")}. Done: {line_of(project, "done")}"
+
+# Gets a project, gives what it rests on and where each thing stands, one per line.
+# Needed so that the model never takes a hope for a fact.
+manual fn claims_text(project: &Project) -> str:
+    const names: dict[str, str] = {"proven": "Proven", "contradicted": "Contradicted by the facts", "disputed": "Disputed", "assumed": "Assumed"}
+    mut text: str = ""
+    for one in &project.claims:
+        text += f"{names[standing(one)]}: {on_one_line(&one.claim, SHORTEST)}\n"
+    return text
+
+# Gets a project and the name of a part, gives what it says, without a full stop at the end, or “unknown”.
+# Needed because the model must see a hole as a hole.
+manual fn line_of(project: &Project, part: &str) -> str:
+    const words: str = on_one_line(&part_of(project, part), SHORTEST)
+    return "unknown" if words == "" else words.byte_slice(0, byte_len(words) - 1) if words.ends_with(".") else words

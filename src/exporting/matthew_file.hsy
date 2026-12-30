@@ -1,0 +1,10 @@
+# A moment as Matthew exports it; only what Judas uses. `until` is the day it stopped being true, empty while it is.
+manual struct MatthewMemory:
+    memory: str
+    on: str = ""
+    until: str = ""
+
+# A record as Matthew exports it: a relationship, studies, a project, a moment of somebody's life.
+manual struct MatthewRecord:
+    title: str
+    memories: vector[MatthewMemory]

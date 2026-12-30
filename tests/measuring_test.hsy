@@ -1,0 +1,50 @@
+from testing import equal, expect
+from measuring.figures import change_text, figure
+from measuring.finding import findings_in
+from measuring.table import Table, table_in
+
+# Gives a table of sales over eight months, one row a sale, more of them each month.
+# Needed by the tests.
+managed fn sales() -> Table:
+    text = "sale_id,sold_at,price,city\n"
+    for month in range(1, 9):
+        for i in range(month * 2):
+            text += f"{month * 100 + i},2026-0{month}-{"01" if i == 0 else "28"},{10 + month},{"Nantes" if i % 2 == 0 else "Rennes"}\n"
+    return table_in("book_sales.csv", text)
+
+# Checks what a growing table shows.
+# Needed because a proof rests on it.
+@test
+managed fn trends():
+    found = findings_in(sales())
+    equal(found[0], "“book sales” goes up over time: from 2 entries in January 2026 to 16 entries in August 2026 (+700%).")
+    equal(found[1], "“price” goes up over time: from 11 in January 2026 to 18 in August 2026 (+64%).")
+    for one in found:
+        expect("sale id" not in one)
+
+# Checks a survey, whose numbers have a comma and whose group stands out.
+# Needed because shares prove too.
+@test
+managed fn surveys():
+    text = "would_buy;budget\n"
+    for i in range(20):
+        text += f"{"Yes" if i < 14 else "no"};{"20,5" if i < 14 else "5"}\n" if i != 3 else "yes;21\n"
+    found = findings_in(table_in("survey.csv", text))
+    equal(found[0], "“budget” is highest when “would buy” is “yes”: 20.5 on average, against 5 for the others.")
+    equal(found[1], "In “survey”, “would buy” is “yes” for 14 rows out of 20 (70%).")
+
+# Checks that noise, short tables and half months tell nothing.
+# Needed because a sceptic does not see trends everywhere.
+@test
+managed fn noise():
+    equal(" ".join(findings_in(table_in("t.csv", "day,x\n2026-01-01,5\n2026-02-01,9\n2026-03-01,2\n2026-04-01,8\n2026-05-01,3\n"))), "")
+    equal(len(findings_in(table_in("t.csv", "day,x\n2026-01-01,5\n2026-02-01,9\n"))), 0)
+    flat = findings_in(table_in("t.csv", "month,x\n2026-01,50\n2026-02,52\n2026-03,49\n2026-04,51\n2026-05,50\n"))
+    equal(flat[0], "“x” stays flat over time: from 50 in January 2026 to 50 in May 2026.")
+
+# Checks how numbers are written.
+# Needed because they are the proof itself.
+@test
+managed fn figures():
+    equal(f"{figure(1234.56)} {figure(12.0)} {figure(12.34)} {figure(0.257)} {figure(-3.04)}", "1235 12 12.3 0.26 -3")
+    equal(change_text(50.0, 40.0) + change_text(2.0, 3.0), "-20%+50%")

@@ -1,0 +1,29 @@
+import csv
+from csv import CsvError
+from common.problem import Problem
+
+# A table: its name in plain words, the names of its columns, and its rows.
+manual struct Table:
+    name: str
+    columns: vector[str]
+    rows: vector[vector[str]]
+
+# Gets the name of a file and its text, gives the table it holds.
+# Needed because every tool exports CSV, Maria and Joseph first.
+manual fn table_in(name: &str, text: &str) -> Table raises Problem:
+    try:
+        mut rows: vector[vector[str]] = check csv.tidy(&text.bytes())
+        if len(rows) < 2:
+            raise Problem(message=f"“{name}” holds no row. An empty table proves nothing.")
+        mut columns: vector[str] = []
+        for column in &rows[0]:
+            columns.push(plain_name(column))
+        _ = rows.remove(0)
+        return Table(name=plain_name(&name.split(".")[0]), columns=columns, rows=rows)
+    except CsvError as e:
+        raise Problem(message=f"I cannot read “{name}”: {e.reason}. I read CSV files, and the JSON files of Maria, Paul, Matthew and mine.")
+
+# Gets the name of a column or a file, such as `signed_up_at`, gives it in plain words.
+# Needed because Judas speaks to people, not to databases.
+manual fn plain_name(name: &str) -> str:
+    return " ".join(&name.replace("_", " ").replace("-", " ").split())

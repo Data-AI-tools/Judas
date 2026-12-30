@@ -1,0 +1,11 @@
+# A part of a chain as Maria shares it; only what Judas uses.
+manual struct MariaLink:
+    name: str
+    weight: str
+    direction: str
+
+# A chain as Maria shares it: what somebody's experience says to look at.
+manual struct MariaChain:
+    name: str
+    profiles: str
+    links: vector[MariaLink]

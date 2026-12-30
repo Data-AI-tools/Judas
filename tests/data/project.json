@@ -1,0 +1,58 @@
+{
+ "projects": [
+  {
+   "title": "The bookshop",
+   "goal": "Open a bookshop in Nantes",
+   "deadline": "June 2099",
+   "means": "12000 euros, your weekends",
+   "done": [
+    "You visited three shops."
+   ],
+   "vague": [],
+   "verdicts": [
+    {
+     "verdict": "shaky",
+     "why": "Nobody has paid for a book yet.",
+     "on": "2026-12-20",
+     "changed": ""
+    }
+   ],
+   "rests_on": [
+    {
+     "claim": "Enough people will buy the books.",
+     "standing": "proven",
+     "supported_by": [
+      "31 people out of 40 paid for a book."
+     ],
+     "contradicted_by": []
+    },
+    {
+     "claim": "You can find a place you can pay.",
+     "standing": "assumed",
+     "supported_by": [],
+     "contradicted_by": []
+    }
+   ],
+   "test_first": "You can find a place you can pay.",
+   "next_step": {
+    "step": "Visit the empty shop on Monday.",
+    "leverage": "Your weekends are free.",
+    "risks": [
+     {
+      "risk": "It is taken.",
+      "overcome": "Call tonight.",
+      "realistic": "easy"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "fact": "31 people out of 40 paid for a book.",
+     "source": "survey.csv",
+     "kind": "data",
+     "on": "2026-12-20"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+from exporting.matthew_file import MatthewRecord
+
+# A file of Matthew.
+manual struct MatthewRecords:
+    records: vector[MatthewRecord]

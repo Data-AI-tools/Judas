@@ -1,0 +1,85 @@
+from common.problem import Problem
+from planning.claim import Claim, standing, weakest
+from planning.days import today
+from planning.past import is_past
+from planning.project import Project
+from planning.proving import closest
+from thinking.brain import Brain
+from thinking.card_text import card_line, card_text, claims_text
+from thinking.copying import is_copied
+from thinking.counting import has_only_given
+from thinking.prompt import sorting_prompt, writing_prompt
+from thinking.reading import first_sentences, is_borrowed, numbered, tidy
+from thinking.sorting import sort_text
+from thinking.wording import SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# The most things a project rests on, the most facts weighed against each, and how freely the model writes, then
+# again if what it wrote cannot be used.
+comptime MOST: size = 4
+comptime WEIGHED: size = 5
+comptime CALM: f32 = 0.4
+comptime CALMER: f32 = 0.1
+comptime FREER: f32 = 0.7
+
+# Gets a project, gives the things it rests on, the most fragile first.
+# Needed because a project falls by what is taken for granted.
+manual fn claims_of(model: &Brain, project: &Project) -> vector[Claim] raises Problem:
+    const card: str = card_text(project)
+    for freedom in [CALM, CALMER, FREER]:
+        const written: str = "1." + check write_out(model, &writing_prompt("claims"), &card, "1.", 120, freedom)
+        mut claims: vector[Claim] = []
+        for line in numbered(&written):
+            if len(claims) < MOST and line.ends_with(".") and has_only_given(&line, &card, 0) and not is_borrowed(&line, &card):
+                claims.push(Claim(claim=line))
+        if len(claims) > 1:
+            return claims
+    raise Problem(message="I can't find what this rests on. Tell me your goal again, in plain words.")
+
+# Gets a project, weighs its fresh facts against what it rests on, gives the claims that no longer stand where they
+# did, with the last fact that moved each. Needed because only a fact changes where a claim stands.
+manual fn weigh(model: &Brain, project: &mut Project) -> vector[(str, str, str)] raises Problem:
+    mut moved: vector[(str, str, str)] = []
+    for i in range(len(project.claims)):
+        const claim: str = project.claims[i].claim.copy()
+        const before: str = standing(&project.claims[i])
+        mut last: str = ""
+        for fact in closest(&project.fresh, &claim, WEIGHED):
+            const found: str = check worth_of(model, &claim, &fact)
+            if found == "supports":
+                project.claims[i].supported_by.push(fact.copy())
+            elif found == "against":
+                project.claims[i].contradicted_by.push(fact.copy())
+            if found != "nothing" and last == "":
+                last = fact.copy()
+        const now: str = standing(&project.claims[i])
+        if now != before:
+            moved.push((claim, now, last))
+    project.fresh = []
+    return moved
+
+# Gets a claim and a fact, tells what the fact is worth for it: `supports`, `against` or `nothing`.
+# Needed in two questions: asked at once, the model takes any fact of the same project for a proof.
+priv manual fn worth_of(model: &Brain, claim: &str, fact: &str) -> str raises Problem:
+    const both: str = f"{on_one_line(claim, SHORTEST)} Fact: {on_one_line(fact, SHORTEST)}"
+    if check sort_text(model, &sorting_prompt("subjects"), &both) == 1:
+        return "nothing"
+    return sorting_prompt("proofs").words[check sort_text(model, &sorting_prompt("proofs"), &both)].copy()
+
+# Gets a project, tells how its goal fits its time and its means: `realistic`, `ambitious` or `impossible`.
+# Needed because a proven demand does not build a rocket.
+manual fn fit_of(model: &Brain, project: &Project) -> str raises Problem:
+    if is_past(&project.deadline, &today()):
+        return "impossible"
+    return sorting_prompt("fits").words[check sort_text(model, &sorting_prompt("fits"), &card_line(project))].copy()
+
+# Gets a project and a verdict, gives why, in Judas's words.
+# Needed because a verdict without a reason convinces nobody.
+manual fn reason_for(model: &Brain, project: &Project, word: &str) -> str raises Problem:
+    const text: str = f"{card_text(project)}{claims_text(project)}Verdict: {word}\n"
+    for freedom in [CALM, CALMER, FREER]:
+        const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("verdicts"), &text, "Judas:", 80, freedom)), 2)
+        if said != "" and has_only_given(&said, &text, 0) and not is_borrowed(&said, &text) and not is_copied(&said, "verdicts"):
+            return said
+    const weak: str = weakest(&project.claims)
+    return f"Everything hangs on this: “{weak}” Show me that it is true." if weak != "" else "The facts are there. I have looked for the flaw, and I have not found it."

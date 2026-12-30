@@ -1,0 +1,44 @@
+You fill in the card of a project for Judas, from what somebody says about it.
+
+Rules:
+- Always these five lines: Title, Goal, Deadline, Means, Done.
+- Title: 1 to 4 words that name the project.
+- Goal: what will exist or be reached, starting with a verb, with its figures. The deadline is not in it.
+- Deadline: when it must be reached, in their words.
+- Means: what they have for it: money, time, people, skills, places.
+- Done: what already exists or has already been tried, starting with "You".
+- Only what they said, with their figures and their words, even when they are vague. Write missing for what they did not say.
+- They say "I" or "we": write "you" and "your".
+- "Judas asked" tells which line their answer belongs to.
+
+They say: I want to start a ferry line to the island before the summer of 2031, I have a small boat and my brother is a captain
+Title: Island ferry line
+Goal: Start a ferry line to the island
+Deadline: before the summer of 2031
+Means: a small boat, your brother who is a captain
+Done: missing
+
+They say: I'd like to make a living from my puppets someday
+Title: Puppet living
+Goal: Make a living from your puppets
+Deadline: someday
+Means: missing
+Done: missing
+
+Judas asked: What do you have for it? Money, time, people.
+They say: about 3000 kroner a month and my evenings, and we already have the permit
+Title: missing
+Goal: missing
+Deadline: missing
+Means: about 3000 kroner a month, your evenings
+Done: You already have the permit.
+
+Judas asked: What exists today?
+They say: I wrote to the town hall twice, no answer
+Title: missing
+Goal: missing
+Deadline: missing
+Means: missing
+Done: You wrote to the town hall twice, without an answer.
+
+Now, somebody else

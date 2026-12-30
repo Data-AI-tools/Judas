@@ -1,0 +1,41 @@
+import json
+from common.problem import Problem
+from exporting.handed_file import HandedFile
+from exporting.reading_json import read_as
+from exporting.shared_project import SharedProject, SharedProjects, shared, unshared
+from planning.naming import clean_title
+from planning.project import Project
+
+# The longest text a card can hold in a file, in characters.
+comptime LONGEST: size = 1000
+
+# Gets projects and a name, gives the JSON file that describes them.
+# Needed to use them in any other tool.
+manual fn json_file(projects: &vector[Project], name: &str) -> HandedFile:
+    mut given: vector[SharedProject] = []
+    for one in projects:
+        given.push(shared(one))
+    return HandedFile(name=f"{file_name(name)}.json", text=json.to_text(&SharedProjects(projects=given), indent=2) + "\n")
+
+# Gets the text of a file, gives the projects in it when Judas wrote it, or none.
+# Needed because a file can come from anywhere: one that is not whole is refused before anything changes.
+manual fn projects_in(text: &str) -> vector[Project] raises Problem:
+    mut found: vector[Project] = []
+    const file: Optional[SharedProjects] = read_as[SharedProjects](text)
+    if file is not None:
+        for one in &file.projects:
+            if one.title.strip() == "" or len(one.goal) + len(one.means) + len(one.deadline) > LONGEST:
+                raise Problem(message="A project in this file has no title, or its card is far too long.")
+            mut project: Project = unshared(one)
+            project.title = clean_title(&project.title)
+            found.push(project)
+    return found
+
+# Gets a title, gives a name that every system accepts for a file.
+# Needed because a title can hold any character.
+priv manual fn file_name(name: &str) -> str:
+    mut kept: str = name.lower()
+    for mark in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|", ".", "'", "’", "“", "”", ",", "\t"]:
+        kept = kept.replace(&mark, " ")
+    kept = "-".join(&kept.split())
+    return kept if kept != "" else "project"

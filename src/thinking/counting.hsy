@@ -1,0 +1,21 @@
+# Gets a text, gives the numbers written in it, as their digits alone: “12,000” is “12000”.
+# Needed to compare what the model says with what it was given.
+manual fn numbers_in(text: &str) -> vector[str]:
+    mut found: vector[str] = []
+    mut digits: str = ""
+    for b in (text.replace(",", "") + " ").bytes():
+        if b >= 48 and b <= 57:
+            digits += f"{b - 48}"
+        elif digits != "":
+            found.push(digits.copy())
+            digits = ""
+    return found
+
+# Gets what the model wrote, what it was given and the most digits a number of its own can have, tells if every other
+# number was given. Needed because an invented figure is worse than none: a step may say “ask 20 people”, no more.
+manual fn has_only_given(text: &str, given: &str, free: size) -> bool:
+    const known: vector[str] = numbers_in(given)
+    for number in numbers_in(text):
+        if number not in known and byte_len(number) > free:
+            return False
+    return True

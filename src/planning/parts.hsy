@@ -1,0 +1,59 @@
+from planning.project import Project
+
+# The parts of the card of a project, in the order Judas asks for them.
+comptime PARTS: str = "goal deadline means done"
+# How many of the latest things done are recalled.
+comptime LATEST: size = 4
+
+# Gets a project and the name of a part, gives what it says, or nothing.
+# Needed because all four are asked and changed in the same way.
+manual fn part_of(project: &Project, part: &str) -> str:
+    if part == "goal":
+        return project.goal.copy()
+    if part == "deadline":
+        return project.deadline.copy()
+    if part == "means":
+        return project.means.copy()
+    const count: size = len(project.done)
+    return " ".join(&project.done[(count - LATEST if count > LATEST else 0):])
+
+# Gets a project, the name of a part, new words and whether they are vague, writes them there.
+# Needed after each answer; what is done adds up, the rest is replaced.
+manual fn set_part(project: &mut Project, part: &str, words: &str, vague: bool):
+    if part == "goal":
+        project.goal = words.copy()
+    elif part == "deadline":
+        project.deadline = words.copy()
+    elif part == "means":
+        project.means = words.copy()
+    elif words != "":
+        add_done(project, words)
+    const at: Optional[size] = project.weak.find(part)
+    if at is not None and not vague:
+        project.weak.remove(at)
+    elif at is None and vague:
+        project.weak.push(part.copy())
+
+# Gets a project and something done, adds it once.
+# Needed because “nothing yet” is no longer true then.
+priv manual fn add_done(project: &mut Project, words: &str):
+    if project.done == ["Nothing yet."]:
+        project.done = []
+    if words not in project.done:
+        project.done.push(words.copy())
+
+# Gets a project, gives the first part of its card still to be asked, or nothing.
+# Needed to know the next question: a vague part is challenged once, one they do not know is left as a hole.
+manual fn next_part(project: &Project) -> str:
+    for part in PARTS.split():
+        const known: bool = part_of(project, &part) != ""
+        const weak: bool = part in project.weak
+        if (known and weak and part not in project.pushed) or (not known and not weak):
+            return part
+    return ""
+
+# Gets the name of a part, gives its place in the card.
+# Needed to find the question that goes with it.
+manual fn place_of(part: &str) -> size:
+    const at: Optional[size] = PARTS.split().find(part)
+    return at if at is not None else 0

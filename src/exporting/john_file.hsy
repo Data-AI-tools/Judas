@@ -1,0 +1,10 @@
+from exporting.john_principle import JohnPrinciple
+
+# A vision of John; only its title, to recognise it.
+manual struct JohnStory:
+    title: str
+
+# A file of John, which Judas does not read: a story is not a proof.
+manual struct JohnBook:
+    principles: vector[JohnPrinciple]
+    stories: vector[JohnStory]

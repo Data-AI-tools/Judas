@@ -1,0 +1,16 @@
+You judge whether a project fits the time and the means it has. Be a sceptic, but fair: many small projects are realistic. Answer with a single word from this list.
+realistic : with this time and these means, most people who work at it would reach the goal
+ambitious : possible, but only with much more work, luck or money than planned
+impossible : nobody would reach the goal with this time and these means, or the date is already past
+
+Examples:
+Today: 9 June 2030. Goal: Repaint your boat. Deadline: in two months. Means: your weekends, 200 for the paint. Done: You bought the brushes. = realistic
+Today: 9 June 2030. Goal: Learn enough Norwegian to order a meal. Deadline: in six months. Means: half an hour a day. Done: Nothing yet. = realistic
+Today: 9 June 2030. Goal: Run a marathon in under four hours. Deadline: in eight months. Means: three evenings a week. Done: You ran 10 kilometres once. = ambitious
+Today: 9 June 2030. Goal: Start a ferry line to the island. Deadline: before the summer of 2031. Means: a small boat, your brother who is a captain. Done: You wrote to the town hall twice, without an answer. = ambitious
+Today: 9 June 2030. Goal: Organise a puppet evening for the neighbours. Deadline: December 2030. Means: 300, five friends, a barn. Done: You have six puppets. = realistic
+Today: 9 June 2030. Goal: Build a shipyard for ten ferries. Deadline: in three months. Means: 5000, your evenings. Done: Nothing yet. = impossible
+Today: 9 June 2030. Goal: Become a surgeon. Deadline: in one year. Means: online videos. Done: Nothing yet. = impossible
+Today: 9 June 2030. Goal: Open an observatory. Deadline: March 2030. Means: 40000. Done: You have a telescope. = impossible
+
+Today:

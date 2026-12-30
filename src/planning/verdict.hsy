@@ -1,0 +1,7 @@
+# What Judas thinks of a project on a day: `solid`, `shaky` or `unrealistic`, why, and what changed his mind since the
+# verdict before, if there was one.
+manual struct Verdict:
+    verdict: str
+    why: str
+    on: str
+    changed: str = ""

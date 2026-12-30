@@ -1,0 +1,10 @@
+# A principle as Paul exports it; only what Judas uses.
+manual struct PaulPrinciple:
+    name: str
+    statement: str = ""
+    sub_principles: vector[PaulPrinciple] = []
+
+# A concept as Paul exports it.
+manual struct PaulConcept:
+    concept: str
+    principles: vector[PaulPrinciple]

@@ -1,0 +1,72 @@
+from planning.claim import Claim
+from planning.evidence import Evidence, proves
+from planning.project import Project
+from planning.roots import roots_of
+
+# A fact and how much it has to do with what is looked for.
+manual struct Close:
+    fact: str
+    points: i64
+
+# Gets a project and pieces of evidence, adds those it does not have, gives how many were new.
+# Needed because a file can be imported again.
+manual fn add_evidence(project: &mut Project, given: &vector[Evidence]) -> size:
+    mut added: size = 0
+    for one in given:
+        mut here: bool = False
+        for known in &project.evidence:
+            here = here or known.fact == one.fact
+        if not here:
+            project.evidence.push(one.copy())
+            added += 1
+            if proves(&one.kind):
+                project.fresh.push(one.fact.copy())
+    return added
+
+# Gets facts, a text and a number, gives as many facts, the closest to the text first.
+# Needed because the model only has room for a few.
+manual fn closest(facts: &vector[str], text: &str, most: size) -> vector[str]:
+    const wanted: vector[str] = roots_of(text)
+    mut found: vector[Close] = []
+    for fact in facts:
+        mut points: i64 = 0
+        for root in roots_of(fact):
+            points += 1 if root in wanted else 0
+        found.push(Close(fact=fact.copy(), points=points))
+    mut kept: vector[str] = []
+    const ordered: vector[Close] = sorted(&found, by="points", reverse=True)
+    for one in &ordered:
+        if len(kept) < most:
+            kept.push(one.fact.copy())
+    return kept
+
+# Gets a project and a file, removes all that came from it, and every proof that rested on it.
+# Needed because a proof goes with its source.
+manual fn drop_source(project: &mut Project, source: &str):
+    mut kept: vector[Evidence] = []
+    mut gone: vector[str] = []
+    for one in &project.evidence:
+        if one.source == source:
+            gone.push(one.fact.copy())
+        else:
+            kept.push(one.copy())
+    project.evidence = kept
+    project.fresh = without(&project.fresh, &gone)
+    for i in range(len(project.claims)):
+        project.claims[i].supported_by = without(&project.claims[i].supported_by, &gone)
+        project.claims[i].contradicted_by = without(&project.claims[i].contradicted_by, &gone)
+
+# Gets a claim, takes away every fact that speaks for or against it.
+# Needed when the person says that it proves nothing.
+manual fn clear_claim(claim: &mut Claim):
+    claim.supported_by = []
+    claim.contradicted_by = []
+
+# Gets texts and others to take away, gives what is left.
+# Needed to forget facts wherever they are.
+priv manual fn without(texts: &vector[str], gone: &vector[str]) -> vector[str]:
+    mut kept: vector[str] = []
+    for one in texts:
+        if one not in gone:
+            kept.push(one.copy())
+    return kept

@@ -1,0 +1,96 @@
+import math
+import stats
+from stats import StatsError
+from measuring.column import answers_of, numbers_of
+from measuring.figures import figure
+from measuring.table import Table
+
+# The fewest rows a share or an average needs, the fewest in a group, and how sure a gap between groups must be.
+comptime FEWEST: size = 10
+comptime GROUP: size = 5
+comptime SURE: f64 = 3.0
+
+# Gets a table, gives the most frequent answer of each column that holds a few, in sentences.
+# Needed because a survey proves by its shares.
+manual fn shares_in(table: &Table) -> vector[str]:
+    mut found: vector[str] = []
+    for c in range(len(table.columns)):
+        mut top: str = ""
+        mut most: size = 0
+        mut filled: size = 0
+        for answer in answers_of(table, c):
+            mut count: size = 0
+            for row in &table.rows:
+                count += 1 if row[c].lower() == answer else 0
+            filled += count
+            if count > most:
+                most = count
+                top = answer.copy()
+        if filled >= FEWEST and top != "" and numbers_of(table, c) is None:
+            found.push(f"In “{table.name}”, “{table.columns[c]}” is “{top}” for {most} rows out of {filled} ({f64(most) / f64(filled) * 100.0:.0f}%).")
+    return found
+
+# Gets a table, gives where each number is clearly higher than elsewhere, in sentences.
+# Needed because it says where to push.
+manual fn gaps_in(table: &Table) -> vector[str]:
+    mut found: vector[str] = []
+    for c in range(len(table.columns)):
+        const numbers: Optional[vector[Optional[f64]]] = numbers_of(table, c)
+        if numbers is None:
+            continue
+        for g in range(len(table.columns)):
+            if g != c and numbers_of(table, g) is None:
+                add_gap(&mut found, table, c, &numbers, g)
+    return found
+
+# Gets a column of numbers and one of answers, adds the answer whose rows are clearly above the others, if any.
+# Needed one pair of columns at a time.
+priv manual fn add_gap(found: &mut vector[str], table: &Table, c: size, numbers: &vector[Optional[f64]], g: size):
+    mut best: str = ""
+    mut above: f64 = 0.0
+    for answer in answers_of(table, g):
+        const (inside, outside): (vector[f64], vector[f64]) = split_by(table, numbers, g, &answer)
+        if len(inside) < GROUP or len(outside) < GROUP:
+            continue
+        try:
+            const (high, low): (f64, f64) = (check stats.mean(&inside), check stats.mean(&outside))
+            const spread: f64 = math.sqrt((check stats.deviation(&inside)) ** 2.0 / f64(len(inside)) + (check stats.deviation(&outside)) ** 2.0 / f64(len(outside)))
+            if high > low and high - low >= SURE * spread and high - low > above:
+                above = high - low
+                best = f"“{table.columns[c]}” is highest when “{table.columns[g]}” is “{answer}”: {figure(high)} on average, against {figure(low)} for the others."
+        except StatsError as _e:
+            pass
+    if best != "":
+        found.push(best)
+
+# Gets a column of numbers and an answer of another column, gives the numbers of its rows and those of the others.
+# Needed to compare them.
+priv manual fn split_by(table: &Table, numbers: &vector[Optional[f64]], g: size, answer: &str) -> (vector[f64], vector[f64]):
+    mut inside: vector[f64] = []
+    mut outside: vector[f64] = []
+    for i in range(len(numbers)):
+        const number: Optional[f64] = numbers[i]
+        if number is not None and table.rows[i][g] != "":
+            if table.rows[i][g].lower() == answer:
+                inside.push(number)
+            else:
+                outside.push(number)
+    return (inside, outside)
+
+# Gets a table, gives the average of each column of numbers, in sentences.
+# Needed to compare a plan with what really happens.
+manual fn averages_in(table: &Table) -> vector[str]:
+    mut found: vector[str] = []
+    for c in range(len(table.columns)):
+        const numbers: Optional[vector[Optional[f64]]] = numbers_of(table, c)
+        mut values: vector[f64] = []
+        if numbers is not None:
+            for number in &numbers:
+                if number is not None:
+                    values.push(number)
+        try:
+            if len(values) >= FEWEST:
+                found.push(f"In “{table.name}”, “{table.columns[c]}” is {figure(check stats.mean(&values))} on average, and half are under {figure(check stats.median(&values))} ({len(values)} rows).")
+        except StatsError as _e:
+            pass
+    return found

@@ -1,0 +1,62 @@
+import math
+import time
+from time import Date
+from planning.days import MONTHS
+
+# A stretch of time: its name, how many rows fall in it, and the sum of their values.
+manual struct Period:
+    name: str
+    rows: size = 0
+    total: f64 = 0.0
+
+# A day in seconds, how long a table must last to be cut in months rather than in weeks, and the days of a month a
+# table must begin before and end after for this month to be whole.
+comptime DAY: f64 = 86400.0
+comptime LONG: f64 = 100.0
+comptime EARLY: i64 = 3
+comptime LATE: i64 = 27
+
+# Gets moments and as many values, gives the periods they fall in, in order, without the first and the last when they
+# are cut short, if `whole`. Needed because half a month looks like a fall.
+manual fn periods_of(moments: &vector[Optional[f64]], values: &vector[Optional[f64]], whole: bool) -> vector[Period]:
+    const (first, last): (f64, f64) = ends_of(moments)
+    const monthly: bool = last - first > LONG * DAY
+    const start: size = month_of(first) if monthly else 0
+    const count: size = month_of(last) - start + 1 if monthly else size(math.floor((last - first) / (7.0 * DAY))) + 1
+    mut periods: vector[Period] = []
+    for i in range(count):
+        periods.push(Period(name=month_name(start + i) if monthly else f"week {i + 1}"))
+    for i in range(len(moments)):
+        const moment: Optional[f64] = moments[i]
+        const value: Optional[f64] = values[i]
+        if moment is not None and value is not None:
+            const at: size = month_of(moment) - start if monthly else size(math.floor((moment - first) / (7.0 * DAY)))
+            periods[at].rows += 1
+            periods[at].total += value
+    if whole and len(periods) > 0 and (time.date(last).day < LATE if monthly else (last - first) / DAY < f64(count) * 7.0 - 1.0):
+        _ = periods.remove(len(periods) - 1)
+    if whole and len(periods) > 0 and monthly and time.date(first).day > EARLY:
+        _ = periods.remove(0)
+    return periods
+
+# Gets moments, gives the first and the last one.
+# Needed to know how long the table lasts.
+priv manual fn ends_of(moments: &vector[Optional[f64]]) -> (f64, f64):
+    mut first: f64 = math.inf
+    mut last: f64 = -math.inf
+    for moment in moments:
+        if moment is not None:
+            first = min(&first, moment)
+            last = max(&last, moment)
+    return (first, last)
+
+# Gets a moment, gives the number of its month since year 0.
+# Needed so that months follow one another across years.
+priv manual fn month_of(moment: f64) -> size:
+    const day: Date = time.date(moment)
+    return size(day.year * 12 + day.month - 1)
+
+# Gets the number of a month since year 0, gives its name, such as “March 2026”.
+# Needed in what Judas says.
+priv manual fn month_name(number: size) -> str:
+    return f"{MONTHS.split()[number % 12]} {number // 12}"

@@ -1,0 +1,55 @@
+from answering.ask import Ask
+from answering.asking import question_for
+from answering.source_answers import sources_of
+from common.problem import Problem
+from planning.book import Book
+from planning.days import greeting, in_words
+from planning.parts import next_part
+from planning.project import Project
+from planning.verdict import Verdict
+from storing.book_file import load_book
+from storing.options_file import Options, load_options
+
+# What the page shows around the conversation: the projects, the files their evidence comes from, whether it is black
+# and whether the model is getting ready; then, when it opens, what Judas says first, the project it is about, and
+# what the next words typed answer, if anything.
+manual struct Home:
+    projects: vector[str]
+    sources: vector[str]
+    night: bool
+    preparing: bool
+    hello: str
+    first: str
+    project: str = ""
+    following: Optional[Ask] = None
+
+# Gets whether the model is getting ready, gives what the page shows.
+# Needed each time it opens or something changes.
+manual fn home_content(preparing: bool) -> Home raises Problem:
+    const book: Book = check load_book()
+    const options: Options = check load_options()
+    mut titles: vector[str] = []
+    for one in &book.projects:
+        titles.push(one.title.copy())
+    mut home: Home = Home(projects=titles, sources=sources_of(&book), night=options.night, preparing=preparing, hello=greeting(), first="")
+    if options.model is None:
+        home.first = "First, please choose a local model in the Options, at the bottom left."
+    elif len(book.projects) == 0:
+        home.first = "I am Judas. You have a plan, I have doubts. What do you want to achieve?"
+    else:
+        speak_first(&mut home, &book.projects[len(book.projects) - 1])
+    return home
+
+# Gets what the page shows and the latest project, adds what Judas says of it when the page opens.
+# Needed because he remembers what he doubted.
+priv manual fn speak_first(home: &mut Home, last: &Project):
+    const part: str = next_part(last)
+    home.project = last.title.copy()
+    if part != "":
+        home.first = f"“{last.title}” is still on my table. {question_for(&part)}"
+        home.following = Ask(action="answer", project=last.title.copy(), part=part)
+    elif len(last.verdicts) == 0:
+        home.first = f"I haven't judged “{last.title}” yet. Say “judge it”, and I start."
+    else:
+        const verdict: Verdict = last.verdicts[len(last.verdicts) - 1].copy()
+        home.first = f"On {in_words(&verdict.on)}, I called “{last.title}” {verdict.verdict}. What has changed since?"

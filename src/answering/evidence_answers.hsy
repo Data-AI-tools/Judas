@@ -1,0 +1,87 @@
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import ask_for, choice, reply_with
+from common.problem import Problem
+from exporting.exporting import projects_in
+from exporting.reading_file import evidence_in, is_json
+from planning.book import Book, free_title, need_project, project_meant
+from planning.evidence import Evidence, proves
+from planning.project import Project
+from planning.proving import add_evidence
+from storing.book_file import load_book, save_book
+
+# How many facts are shown at once.
+comptime SHOWN: size = 3
+
+# Gets files, takes the projects or the evidence in them, and puts the evidence where it belongs.
+# Needed because the other tools speak through their files; one that cannot be read does not stop the others.
+manual fn answer_import(ask: &Ask) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    mut found: vector[Evidence] = []
+    mut notes: vector[str] = []
+    for file in &ask.files:
+        try:
+            const projects: vector[Project] = check projects_in(&file.text) if is_json(file) else []
+            for one in &projects:
+                mut project: Project = one.copy()
+                project.title = free_title(&book, &project.title)
+                notes.push(f"“{project.title}” is back on the left.")
+                book.projects.push(project)
+            if len(projects) == 0:
+                found.extend(check evidence_in(file))
+        except Problem as e:
+            notes.push(e.message.copy())
+    mut reply: Reply = Reply(project=ask.project.copy())
+    if len(found) > 0:
+        book.waiting = found.copy()
+        reply = check place_waiting(&mut book, &project_meant(&book, "", &ask.project))
+    reply.note = " ".join(&notes)
+    check save_book(&book)
+    return reply
+
+# Gets the book and the title of a project, or nothing when it is not clear which, gives it the evidence that waits,
+# or asks which project it is for. Needed because a proof only serves one project at a time.
+manual fn place_waiting(book: &mut Book, title: &str) -> Reply raises Problem:
+    if title == "":
+        mut asked: Reply = facts_reply(&book.waiting)
+        asked.last = "Which project is it for?" if len(book.projects) > 0 else "I keep it. Now tell me which project it should defend."
+        for one in &book.projects:
+            asked.choices.push(choice("attach", one.title.copy(), f"It is for “{one.title}”", &one.title, ""))
+        return asked
+    const at: size = check need_project(book, title)
+    const given: vector[Evidence] = book.waiting.copy()
+    book.waiting = []
+    const added: size = add_evidence(&mut book.projects[at], &given)
+    mut reply: Reply = facts_reply(&given)
+    reply.project = book.projects[at].title.copy()
+    if added == 0:
+        reply.last = "I had all of this already."
+    elif len(book.projects[at].fresh) > 0 and len(book.projects[at].claims) > 0:
+        reply.then = ask_for("weigh", title, "")
+    return reply
+
+# Gets evidence, shows the first pieces, the others behind a button, and what they are worth.
+# Needed because Judas says what he read before he uses it.
+priv manual fn facts_reply(found: &vector[Evidence]) -> Reply:
+    mut proof: bool = False
+    for one in found:
+        proof = proof or proves(&one.kind)
+    mut reply: Reply = reply_with("Here is what your data says." if proof else "Reasons to believe, not proofs. I keep them in mind.")
+    for i in range(len(found)):
+        const row: Row = Row(text=found[i].fact.copy())
+        if i < SHOWN:
+            reply.rows.push(row)
+        else:
+            reply.under.push(row)
+    reply.more = "The rest" if len(reply.under) > 0 else ""
+    return reply
+
+# Gets a project, gives it the evidence that waits.
+# Needed once the person has said which one it is for.
+manual fn answer_attach(title: &str) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    if len(book.waiting) == 0:
+        return reply_with("There is nothing left to give to a project.")
+    const reply: Reply = check place_waiting(&mut book, title)
+    check save_book(&book)
+    return reply

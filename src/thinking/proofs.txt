@@ -1,0 +1,22 @@
+A project rests on a claim. A fact comes in. Does the fact support the claim, speak against it, or say nothing about it? Ask first: are they about the same thing, the same people doing the same thing? If not, answer nothing. Be a sceptic: a fact supports a claim only when it shows it, not when it is merely about the same thing. Answer with a single word: supports, against or nothing.
+
+Examples:
+Claim: Enough islanders will pay to cross every week. Fact: 31 islanders out of 40 would pay for the ferry. = supports
+Claim: Enough islanders will pay to cross every week. Fact: “tickets” goes down over time: from 90 entries in May 2030 to 20 entries in September 2030 (-78%). = against
+Claim: Enough islanders will pay to cross every week. Fact: “tickets” goes up over time: from 20 entries in May 2030 to 90 entries in September 2030 (+350%). = supports
+Claim: Enough islanders will pay to cross every week. Fact: You signed with the harbour. = nothing
+Claim: Enough islanders will pay to cross every week. Fact: “age” is 41 on average, and half are under 39 (120 rows). = nothing
+Claim: The town hall will give a permit to a private ferry. Fact: The town hall refused again. = against
+Claim: The town hall will give a permit to a private ferry. Fact: You wrote to the town hall. = nothing
+Claim: The town hall will give a permit to a private ferry. Fact: You got the permit. = supports
+Claim: Families want to see puppets on Sundays. Fact: In “survey”, “would come” is “no” for 88 rows out of 100 (88%). = against
+Claim: Families want to see puppets on Sundays. Fact: In “survey”, “would come” is “yes” for 71 rows out of 100 (71%). = supports
+Claim: Families want to see puppets on Sundays. Fact: “seats sold” is highest when “day” is “sunday”: 48 on average, against 12 for the others. = supports
+Claim: Families want to see puppets on Sundays. Fact: The higher “rain”, the higher “seats sold”: they move together (correlation 0.61, over 80 rows). = nothing
+Claim: Families want to see puppets on Sundays. Fact: In “survey”, “has children” is “yes” for 90 rows out of 100 (90%). = nothing
+Claim: Your brother will work on it all year. Fact: “tickets” goes up over time: from 20 entries in May 2030 to 90 entries in September 2030 (+350%). = nothing
+Claim: Your brother will work on it all year. Fact: 31 islanders out of 40 would pay for the ferry. = nothing
+Claim: You will keep training through the winter. Fact: “distance” stays flat over time: from 9 in week 1 to 9 in week 12. = nothing
+Claim: Your body can take the distance without an injury. Fact: You hurt your knee on the first long run. = against
+
+Claim:

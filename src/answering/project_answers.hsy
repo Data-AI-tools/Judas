@@ -1,0 +1,69 @@
+from answering.ask import Ask
+from answering.asking import ask_next
+from answering.reply import Reply
+from answering.showing import verdict_reply
+from answering.writing import ask_first, ask_for, choice, reply_with
+from common.problem import Problem
+from common.words import inside
+from planning.book import Book, free_title, need_project, project_position
+from planning.naming import clean_title
+from planning.parts import next_part
+from planning.proving import clear_claim
+from storing.book_file import load_book, save_book
+
+# Gets the title of a project, shows its last verdict, or asks for what is still missing.
+# Needed to take it up again on another day.
+manual fn answer_open(title: &str) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    if next_part(&book.projects[at]) != "" or len(book.projects[at].verdicts) == 0:
+        mut asked: Reply = ask_next(&mut book.projects[at])
+        asked.title = f"“{book.projects[at].title}” is not judged yet."
+        asked.choices.push(choice("forget_first", "Delete", f"Delete {title}", title, ""))
+        check save_book(&book)
+        return asked
+    mut reply: Reply = verdict_reply(&book.projects[at])
+    reply.title = f"“{book.projects[at].title}”: {inside(&reply.title)}"
+    reply.choices.push(choice("step", "The next step", "What is the next step?", title, ""))
+    reply.choices.push(choice("export", "Export", f"Export {title}", title, ""))
+    reply.choices.push(choice("forget_first", "Delete", f"Delete {title}", title, ""))
+    return reply
+
+# Gets a project and whether they are sure, deletes it, or asks first.
+# Needed because it cannot be brought back.
+manual fn answer_forget(title: &str, sure: bool) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    if not sure:
+        return ask_first(f"Delete “{book.projects[at].title}” for good?", "Its evidence and my verdicts go with it.", "forget_project", "Yes, delete it", title)
+    _ = book.projects.remove(at)
+    check save_book(&book)
+    return reply_with(f"“{title}” is deleted. One doubt less.")
+
+# Gets a project and a new title, renames it.
+# Needed because the model does not always find the right one.
+manual fn answer_rename(title: &str, given: &str) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, title)
+    const wanted: str = clean_title(given)
+    const other: Optional[size] = project_position(&book, &wanted)
+    book.projects[at].title = wanted.copy() if other is None or other == at else free_title(&book, &wanted)
+    check save_book(&book)
+    return Reply(said=f"“{book.projects[at].title}”, then.", project=book.projects[at].title.copy())
+
+# Gets a project and something it rests on, forgets what proved or contradicted it, and judges again.
+# Needed because the model can see a proof where there is none, and the person knows better.
+manual fn answer_refute(ask: &Ask) -> Reply raises Problem:
+    mut book: Book = check load_book()
+    const at: size = check need_project(&book, &ask.project)
+    for i in range(len(book.projects[at].claims)):
+        if book.projects[at].claims[i].claim == ask.part:
+            clear_claim(&mut book.projects[at].claims[i])
+            book.projects[at].news.push(f"“{ask.part}” is only assumed again, you said so.")
+    check save_book(&book)
+    return Reply(said="Fair. It goes back to what is only assumed.", project=ask.project.copy(), then=ask_for("judge", &ask.project, ""))
+
+# Gets a project whose step was made, asks what came out of it.
+# Needed because a step made proves nothing by itself.
+manual fn answer_step_done(title: &str) -> Reply:
+    return Reply(title="Good. And what came out of it?", said="A signature, a figure, a refusal: tell me exactly.", project=title.copy(), following=ask_for("news", title, ""))

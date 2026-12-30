@@ -1,0 +1,40 @@
+from exporting.shared_claim import SharedClaim, shared_claim
+from planning.claim import Claim, weakest
+from planning.evidence import Evidence
+from planning.project import Project
+from planning.step import Step
+from planning.verdict import Verdict
+
+# A project as it is exported: the verdicts come from the first to the latest.
+manual struct SharedProject:
+    title: str
+    goal: str = ""
+    deadline: str = ""
+    means: str = ""
+    done: vector[str] = []
+    vague: vector[str] = []
+    verdicts: vector[Verdict] = []
+    rests_on: vector[SharedClaim] = []
+    test_first: str = ""
+    next_step: Optional[Step] = None
+    evidence: vector[Evidence] = []
+
+# A file of Judas.
+manual struct SharedProjects:
+    projects: vector[SharedProject]
+
+# Gets a project, gives it as it is exported.
+# Needed so that the file only holds what another tool can use.
+manual fn shared(project: &Project) -> SharedProject:
+    mut claims: vector[SharedClaim] = []
+    for one in &project.claims:
+        claims.push(shared_claim(one))
+    return SharedProject(title=project.title.copy(), goal=project.goal.copy(), deadline=project.deadline.copy(), means=project.means.copy(), done=project.done.copy(), vague=project.weak.copy(), verdicts=project.verdicts.copy(), rests_on=claims, test_first=weakest(&project.claims), next_step=project.next_step.copy(), evidence=project.evidence.copy())
+
+# Gets a project of a file, gives it as Judas keeps it.
+# Needed to bring projects back, or from another computer.
+manual fn unshared(given: &SharedProject) -> Project:
+    mut claims: vector[Claim] = []
+    for one in &given.rests_on:
+        claims.push(Claim(claim=one.claim.copy(), supported_by=one.supported_by.copy(), contradicted_by=one.contradicted_by.copy()))
+    return Project(title=given.title.copy(), goal=given.goal.copy(), deadline=given.deadline.copy(), means=given.means.copy(), done=given.done.copy(), claims=claims, evidence=given.evidence.copy(), verdicts=given.verdicts.copy(), next_step=given.next_step.copy(), weak=given.vague.copy(), pushed=given.vague.copy())

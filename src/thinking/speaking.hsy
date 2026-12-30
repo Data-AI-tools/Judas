@@ -1,0 +1,68 @@
+from common.problem import Problem
+from planning.claim import weakest
+from planning.project import Project
+from planning.step import Risk, Step
+from thinking.brain import Brain
+from thinking.card_text import card_text, claims_text, line_of
+from thinking.facts_text import facts_text
+from thinking.copying import is_copied
+from thinking.counting import has_only_given
+from thinking.prompt import sorting_prompt, writing_prompt
+from thinking.reading import first_sentences, is_borrowed, line_after, tidy
+from thinking.sorting import sort_text
+from thinking.wording import LONGEST, SHORTEST, on_one_line
+from thinking.writing_out import write_out
+
+# How freely the model writes, then again if what it wrote cannot be used: closer to its words, then further from them.
+comptime LIVELY: f32 = 0.3
+comptime CALMER: f32 = 0.2
+comptime FREER: f32 = 0.8
+
+# Gets a project, gives the most direct step toward its goal, with what to lean on, what can stop it and how to
+# overcome that. Needed because one step done is worth more than ten listed.
+manual fn step_for(model: &Brain, project: &Project) -> Step raises Problem:
+    const weak: str = weakest(&project.claims)
+    const text: str = card_text(project) + (f"To prove first: {weak}\n" if weak != "" else "") + facts_text(project, &project.goal, "")
+    for freedom in [LIVELY, CALMER, FREER]:
+        const written: str = "Step:" + check write_out(model, &writing_prompt("steps"), &text, "Step:", 170, freedom)
+        const step: str = line_after(&written, "Step")
+        const leverage: str = line_after(&written, "Leverage")
+        if step == "" or leverage == "" or is_borrowed(&written, &text) or is_copied(&step, "steps") or is_copied(&leverage, "steps") or not has_only_given(&leverage, &text, 0) or not has_only_given(&step, &text, 2):
+            continue
+        mut found: Step = Step(step=step, leverage=leverage)
+        for name in ["Risk 1", "Risk 2"]:
+            const parts: vector[str] = line_after(&written, &name).split("|")
+            if len(parts) == 2 and parts[1].strip() != "" and has_only_given(&parts[1], &text, 2):
+                found.risks.push(check risk_of(model, project, &tidy(&parts[0]), &tidy(&parts[1])))
+        return found
+    const unsure: str = weak.copy() if weak != "" else project.goal.copy()
+    const ground: str = project.means.copy() if project.means != "" else "nothing yet, which is the first thing to change"
+    return Step(step=f"Find out this week, for real, whether this is true: “{unsure}”", leverage=f"{ground}.")
+
+# Gets a project, a risk and how to overcome it, adds how realistic that is.
+# Needed because an answer to a risk can be a dream too.
+priv manual fn risk_of(model: &Brain, project: &Project, risk: &str, overcome: &str) -> Risk raises Problem:
+    const at: size = check sort_text(model, &sorting_prompt("chances"), &f"{line_of(project, "means")}. Risk: {risk} Answer: {overcome}")
+    return Risk(risk=risk.copy(), overcome=overcome.copy(), realistic=sorting_prompt("chances").words[at].copy())
+
+# Gets a project and a question about it, gives Judas's answer.
+# Needed because a verdict is made to be argued with.
+manual fn answer_to(model: &Brain, project: &Project, words: &str) -> str raises Problem:
+    const text: str = f"{card_text(project)}{claims_text(project)}{facts_text(project, words, "- none\n")}They ask: {on_one_line(words, LONGEST)}\n"
+    const said: str = check spoken(model, "answers", &text, 3)
+    return said if said != "" else "I won't answer that with a figure I don't have. Bring me one: a survey, a price, a first sale."
+
+# Gets a claim and the fact that proves it, gives what Judas says then.
+# Needed because a proof is the only thing that sets him on fire.
+manual fn spark(model: &Brain, claim: &str, fact: &str) -> str raises Problem:
+    const said: str = check spoken(model, "sparks", &f"{on_one_line(claim, SHORTEST)}\nFact: {on_one_line(fact, SHORTEST)}\n", 2)
+    return said if said != "" else f"Now we're talking! {fact} That is not a hope any more, that is a fact."
+
+# Gets the name of instructions, a text and the most sentences, gives what the model says, or nothing when it cannot be
+# trusted. Needed because Judas never gives a figure that nobody gave him.
+priv manual fn spoken(model: &Brain, name: &str, text: &str, most: size) -> str raises Problem:
+    for freedom in [LIVELY, CALMER, FREER]:
+        const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt(name), text, "Judas:", 100, freedom)), most)
+        if said != "" and has_only_given(&said, text, 0) and not is_borrowed(&said, text) and not is_copied(&said, name):
+            return said
+    return ""

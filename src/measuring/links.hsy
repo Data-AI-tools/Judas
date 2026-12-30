@@ -1,0 +1,61 @@
+import math
+import stats
+from stats import StatsError
+from measuring.column import numbers_of
+from measuring.table import Table
+
+# Two columns that move together: the sentence that tells it, and how strongly.
+manual struct Link:
+    text: str
+    strength: f64
+
+# The fewest rows a link needs, the weakest one worth telling, how sure it must be, over what
+# two columns say the same thing, and the most told.
+comptime FEWEST: size = 10
+comptime WEAKEST: f64 = 0.4
+comptime SURE: f64 = 3.0
+comptime SAME: f64 = 0.98
+comptime MOST: size = 3
+
+# Gets a table, gives the columns of numbers that move together, in sentences, the strongest first.
+# Needed because it shows what a leverage pulls.
+manual fn links_in(table: &Table) -> vector[str]:
+    mut found: vector[Link] = []
+    for a in range(len(table.columns)):
+        const left: Optional[vector[Optional[f64]]] = numbers_of(table, a)
+        if left is None:
+            continue
+        for b in range(a + 1, len(table.columns)):
+            const right: Optional[vector[Optional[f64]]] = numbers_of(table, b)
+            if right is not None:
+                const link: Optional[Link] = link_between(&table.columns[a], &left, &table.columns[b], &right)
+                if link is not None:
+                    found.push(link)
+    mut texts: vector[str] = []
+    const ordered: vector[Link] = sorted(&found, by="strength", reverse=True)
+    for one in &ordered:
+        if len(texts) < MOST:
+            texts.push(one.text.copy())
+    return texts
+
+# Gets two columns with their names, gives how they move together when it is clear.
+# Needed because with few rows, chance looks like a link.
+priv manual fn link_between(a: &str, left: &vector[Optional[f64]], b: &str, right: &vector[Optional[f64]]) -> Optional[Link]:
+    mut x: vector[f64] = []
+    mut y: vector[f64] = []
+    for i in range(len(left)):
+        const here: Optional[f64] = left[i]
+        const there: Optional[f64] = right[i]
+        if here is not None and there is not None:
+            x.push(here)
+            y.push(there)
+    if len(x) < FEWEST:
+        return None
+    try:
+        const r: f64 = check stats.correlation(&x, &y)
+        const strength: f64 = math.abs(r)
+        if strength < WEAKEST or strength > SAME or strength * math.sqrt(f64(len(x) - 2)) < SURE * math.sqrt(max(&(1.0 - r * r), 0.0)):
+            return None
+        return Link(text=f"The higher “{a}”, the {"higher" if r > 0.0 else "lower"} “{b}”: they move together (correlation {r:.2f}, over {len(x)} rows).", strength=strength)
+    except StatsError as _e:
+        return None

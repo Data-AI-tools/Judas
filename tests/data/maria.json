@@ -1,0 +1,16 @@
+{
+ "name": "Rushed review",
+ "profiles": "users.login",
+ "links": [
+  {
+   "name": "Length of reviews",
+   "weight": "strong",
+   "direction": "down",
+   "sign": {
+    "table": "e",
+    "link": "x",
+    "measure": "count"
+   }
+  }
+ ]
+}

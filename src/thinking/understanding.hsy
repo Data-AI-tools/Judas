@@ -1,0 +1,25 @@
+from common.problem import Problem
+from common.words import first_among
+from thinking.aim import Aim
+from thinking.brain import Brain
+from thinking.prompt import sorting_prompt
+from thinking.sorting import sort_text
+from thinking.wording import SHORTEST, on_one_line
+
+# Gets a message and whether Judas already knows a project, gives what the message asks for.
+# Needed because the first thing somebody brings is always a project.
+manual fn aim_of(model: &Brain, text: &str, known: bool) -> Aim raises Problem:
+    const aims: vector[Aim] = [Aim.Project, Aim.News, Aim.Question, Aim.Help, Aim.Polite]
+    const aim: Aim = aims[check sort_text(model, &sorting_prompt("requests"), &on_one_line(text, SHORTEST * 2))]
+    if aim == Aim.Help and first_among(text, " you your judas help file files program app csv json read ") == "":
+        return Aim.Question if known else Aim.Project
+    if not known and (aim == Aim.News or aim == Aim.Question):
+        return Aim.Project
+    return aim
+
+# Gets news of a project, gives what it changes: a part of the card, or `proof`.
+# Needed to write it at the right place; a refusal or a signature is always something that happened.
+manual fn kind_of(model: &Brain, text: &str) -> str raises Problem:
+    if first_among(text, " refused refuses rejected rejects denied declined signed ") != "":
+        return "done"
+    return sorting_prompt("kinds").words[check sort_text(model, &sorting_prompt("kinds"), &on_one_line(text, SHORTEST * 2))].copy()

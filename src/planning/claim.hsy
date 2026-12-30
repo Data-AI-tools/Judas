@@ -1,0 +1,31 @@
+# Something that must be true for a project to work, and the facts that speak for and against it.
+manual struct Claim:
+    claim: str
+    supported_by: vector[str] = []
+    contradicted_by: vector[str] = []
+
+# Gets a claim, tells where it stands: `proven`, `contradicted`, `disputed` or `assumed`.
+# Needed because only facts decide, never the model alone.
+manual fn standing(claim: &Claim) -> str:
+    if len(claim.supported_by) > 0 and len(claim.contradicted_by) > 0:
+        return "disputed"
+    if len(claim.contradicted_by) > 0:
+        return "contradicted"
+    return "proven" if len(claim.supported_by) > 0 else "assumed"
+
+# Gets claims and a standing, gives how many stand there.
+# Needed to judge a project.
+manual fn count_of(claims: &vector[Claim], wanted: &str) -> size:
+    mut count: size = 0
+    for one in claims:
+        count += 1 if standing(one) == wanted else 0
+    return count
+
+# Gets claims, gives the first one that nothing proves, or nothing. They come from the most fragile to the safest.
+# Needed because it is the one to test first.
+manual fn weakest(claims: &vector[Claim]) -> str:
+    for wanted in ["contradicted", "disputed", "assumed"]:
+        for one in claims:
+            if standing(one) == wanted:
+                return one.claim.copy()
+    return ""

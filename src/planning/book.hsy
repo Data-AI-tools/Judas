@@ -1,0 +1,47 @@
+from common.problem import Problem
+from common.words import is_named
+from planning.evidence import Evidence
+from planning.project import Project
+
+# Everything Judas keeps: the projects, the latest last, and the evidence that waits for one.
+manual struct Book:
+    projects: vector[Project] = []
+    waiting: vector[Evidence] = []
+
+# Gets a book and a title, gives where the project with this title is.
+# Needed because a project is found by its title, however it is typed.
+manual fn project_position(book: &Book, title: &str) -> Optional[size]:
+    const wanted: str = title.strip().lower()
+    for i in range(len(book.projects)):
+        if book.projects[i].title.lower() == wanted:
+            return i
+    return None
+
+# Gets a book and a title, gives where the project is, or says that there is none.
+# Needed because a project may have been deleted in another tab.
+manual fn need_project(book: &Book, title: &str) -> size raises Problem:
+    const at: Optional[size] = project_position(book, title)
+    if at is None:
+        raise Problem(message="I have no such project." if title == "" else f"I have no project called “{title}”.")
+    return at
+
+# Gets a book, a message and the project looked at, if any, gives the title of the project the message is about, or
+# nothing. Needed because people name a project, look at it, or only have one.
+manual fn project_meant(book: &Book, words: &str, open: &str) -> str:
+    mut found: str = ""
+    for one in &book.projects:
+        if is_named(words, &one.title) and len(one.title) > len(found):
+            found = one.title.copy()
+    if found != "" or project_position(book, open) is not None:
+        return found if found != "" else open.copy()
+    return book.projects[0].title.copy() if len(book.projects) == 1 else ""
+
+# Gets a book and a wanted title, gives one that no project has yet.
+# Needed because a project is found by its title.
+manual fn free_title(book: &Book, wanted: &str) -> str:
+    mut title: str = wanted.copy()
+    mut number: size = 2
+    while project_position(book, &title) is not None:
+        title = f"{wanted} {number}"
+        number += 1
+    return title

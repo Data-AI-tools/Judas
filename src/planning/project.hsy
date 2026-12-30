@@ -1,0 +1,22 @@
+from planning.claim import Claim
+from planning.evidence import Evidence
+from planning.step import Step
+from planning.verdict import Verdict
+
+# A project: its card, what it rests on, what speaks for or against it, the verdicts, the latest last, and the next
+# step. `weak` names the parts of the card that are vague or unknown, `pushed` those Judas already challenged,
+# `fresh` the facts he has not weighed yet, and `news` what changed since his last verdict.
+manual struct Project:
+    title: str
+    goal: str = ""
+    deadline: str = ""
+    means: str = ""
+    done: vector[str] = []
+    claims: vector[Claim] = []
+    evidence: vector[Evidence] = []
+    verdicts: vector[Verdict] = []
+    next_step: Optional[Step] = None
+    weak: vector[str] = []
+    pushed: vector[str] = []
+    fresh: vector[str] = []
+    news: vector[str] = []

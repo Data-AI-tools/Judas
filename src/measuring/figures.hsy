@@ -1,0 +1,18 @@
+import math
+
+# Gets a number, gives it as people write it: whole when it is big, with one or two decimals otherwise.
+# Needed because too many digits hide the figure.
+manual fn figure(number: f64) -> str:
+    const size_of: f64 = math.abs(number)
+    if size_of >= 100.0 or number == math.floor(number):
+        return f"{number:.0f}"
+    mut text: str = f"{number:.1f}" if size_of >= 1.0 else f"{number:.2f}"
+    while text.ends_with("0"):
+        text = text.byte_slice(0, byte_len(text) - 1)
+    return text.byte_slice(0, byte_len(text) - 1) if text.ends_with(".") else text
+
+# Gets a value and the one before, gives the change in percent, with its sign.
+# Needed to say how much something moved.
+manual fn change_text(before: f64, after: f64) -> str:
+    const percent: f64 = (after - before) / math.abs(before) * 100.0
+    return f"{"+" if percent > 0.0 else ""}{percent:.0f}%"

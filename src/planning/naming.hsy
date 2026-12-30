@@ -1,0 +1,13 @@
+from common.words import capital
+
+# The longest title, in characters.
+comptime LONGEST: size = 50
+
+# Gets a title, gives it short, on one line and without marks.
+# Needed because it is shown on the left side and typed again to speak of the project.
+manual fn clean_title(title: &str) -> str:
+    mut plain: str = title.copy()
+    for mark in [",", ".", "|", ":", ";", "*", "\"", "“", "”"]:
+        plain = plain.replace(&mark, " ")
+    plain = " ".join(&plain.split())
+    return capital(&(plain[:LONGEST].strip() if len(plain) > LONGEST else plain)) if plain != "" else "My project"

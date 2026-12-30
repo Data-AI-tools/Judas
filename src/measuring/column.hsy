@@ -1,0 +1,83 @@
+import time
+from time import TimeError
+from measuring.table import Table
+
+# The share of the filled cells that must be of one kind for a column to be of this kind.
+comptime ENOUGH: f64 = 0.9
+# The most different words a column of answers holds.
+comptime ANSWERS: size = 8
+
+# Gets a table and the place of a column, gives its numbers, row by row, or nothing when it is not made of numbers or
+# only numbers the rows. Needed for every calculation.
+manual fn numbers_of(table: &Table, column: size) -> Optional[vector[Optional[f64]]]:
+    mut numbers: vector[Optional[f64]] = []
+    mut found: size = 0
+    mut filled: size = 0
+    for row in &table.rows:
+        const number: Optional[f64] = number_in(&row[column])
+        found += 1 if number is not None else 0
+        filled += 1 if row[column] != "" else 0
+        numbers.push(number)
+    if filled == 0 or f64(found) < f64(filled) * ENOUGH or is_label(&table.columns[column]):
+        return None
+    return numbers
+
+# Gets a table, gives the moments of its first column of dates, row by row, or nothing when it has none.
+# Needed to see what changes over time.
+manual fn moments_of(table: &Table) -> Optional[vector[Optional[f64]]]:
+    for c in range(len(table.columns)):
+        mut moments: vector[Optional[f64]] = []
+        mut found: size = 0
+        mut filled: size = 0
+        for row in &table.rows:
+            const moment: Optional[f64] = moment_in(&row[c])
+            found += 1 if moment is not None else 0
+            filled += 1 if row[c] != "" else 0
+            moments.push(moment)
+        if filled > 0 and f64(found) >= f64(filled) * ENOUGH:
+            return moments
+    return None
+
+# Gets a table and the place of a column, gives its different answers when there are few, or none.
+# Needed for “yes” and “no”, cities or kinds.
+manual fn answers_of(table: &Table, column: size) -> vector[str]:
+    mut answers: vector[str] = []
+    for row in &table.rows:
+        const answer: str = row[column].lower()
+        if answer != "" and answer not in answers:
+            answers.push(answer)
+        if len(answers) > ANSWERS:
+            return []
+    return answers if len(answers) > 1 and not is_label(&table.columns[column]) else []
+
+# Gets the name of a column, tells if it only numbers or names the rows.
+# Needed because the average of a number of a customer means nothing.
+priv manual fn is_label(name: &str) -> bool:
+    const low: str = name.lower()
+    return low == "id" or low.ends_with(" id") or low == "uuid" or low.starts_with("id ") or low == "number" or low == "zip" or low == "phone" or name.ends_with("Id")
+
+# Gets a cell, gives the number written in it, if any, without a currency or a percent sign.
+# Needed because cells are text.
+manual fn number_in(cell: &str) -> Optional[f64]:
+    mut plain: str = cell.strip()
+    for mark in ["€", "$", "£", "%"]:
+        plain = plain.replace(&mark, "")
+    plain = plain.replace(" ", "")
+    if plain == "" or not (plain[:1] >= "0" and plain[:1] <= "9" or plain[:1] == "-" or plain[:1] == "+" or plain[:1] == "."):
+        return None
+    try:
+        return check f64(plain)
+    except ParseError as _e:
+        return None
+
+# Gets a cell, gives the moment written in it, in seconds since 1970, if any.
+# Needed for dates such as 2026-12-22, 22/12/2026 or the month 2026-12.
+priv manual fn moment_in(cell: &str) -> Optional[f64]:
+    if byte_len(cell) < 7:
+        return None
+    const whole: str = cell + "-01" if byte_len(cell) == 7 else cell.copy()
+    const format: str = "dd/mm/yyyy" if whole.byte(2) == 47 else ""
+    try:
+        return check time.parse(&whole, format=&format)
+    except TimeError as _e:
+        return None

@@ -1,0 +1,67 @@
+# What the model is told, once: how to sort a text among a few words, or, without words, how to write.
+# `short` tells if it sorts as well when the text is only to be completed, which is faster.
+manual struct Prompt:
+    name: str
+    rules: str
+    words: vector[str] = []
+    short: bool = False
+
+# Gets a name, gives the way to sort it names: what a message asks for, in the order of `Aim`, a project that would
+# hurt somebody, vague words, what news changes, whether a fact is about a claim, what it proves, how a goal fits its means, and a risk.
+# Needed because the model is surest when it only has to choose.
+manual fn sorting_prompt(name: &str) -> Prompt:
+    if name == "harms":
+        return sorter(name, embed("harms.txt"), "fine harm")
+    if name == "clarity":
+        return sorter(name, embed("clarity.txt"), "clear vague")
+    if name == "kinds":
+        return sorter(name, embed("kinds.txt"), "goal deadline means done proof")
+    if name == "subjects":
+        return sorter(name, embed("subjects.txt"), "yes no")
+    if name == "proofs":
+        return sorter(name, embed("proofs.txt"), "supports against nothing")
+    if name == "fits":
+        return sorter(name, embed("fits.txt"), "realistic ambitious impossible")
+    if name == "chances":
+        return sorter(name, embed("chances.txt"), "easy hard unlikely")
+    return sorter("requests", embed("requests.txt"), "project news question help polite")
+
+# Gets a name, rules and words, gives the way to sort they make.
+# Needed by each of them.
+priv manual fn sorter(name: &str, owned rules: str, words: &str) -> Prompt:
+    return Prompt(name=name.copy(), rules=rules, words=words.split(), short=True)
+
+# Gets a name, gives the way to write it names: a card, a line of it changed, a fact, what a project rests on, why a
+# verdict, the next step, an answer, or what Judas says when something is proven.
+# Needed for all that Judas writes.
+manual fn writing_prompt(name: &str) -> Prompt:
+    if name == "cards":
+        return Prompt(name=name.copy(), rules=embed("cards.txt"))
+    if name == "updates":
+        return Prompt(name=name.copy(), rules=embed("updates.txt"))
+    if name == "facts":
+        return Prompt(name=name.copy(), rules=embed("facts.txt"))
+    if name == "claims":
+        return Prompt(name=name.copy(), rules=embed("claims.txt"))
+    if name == "verdicts":
+        return Prompt(name=name.copy(), rules=embed("verdicts.txt"))
+    if name == "steps":
+        return Prompt(name=name.copy(), rules=embed("steps.txt"))
+    if name == "sparks":
+        return Prompt(name=name.copy(), rules=embed("sparks.txt"))
+    return Prompt(name="answers", rules=embed("answers.txt"))
+
+# Gives everything the model is told, the soonest needed first.
+# Needed to make a model read it ahead.
+manual fn all_prompts() -> vector[Prompt]:
+    mut prompts: vector[Prompt] = [sorting_prompt("requests"), sorting_prompt("harms"), writing_prompt("cards"), sorting_prompt("clarity")]
+    prompts.push(writing_prompt("claims"))
+    for name in ["subjects", "proofs", "fits"]:
+        prompts.push(sorting_prompt(&name))
+    for name in ["verdicts", "steps"]:
+        prompts.push(writing_prompt(&name))
+    prompts.push(sorting_prompt("chances"))
+    prompts.push(sorting_prompt("kinds"))
+    for name in ["answers", "facts", "updates", "sparks"]:
+        prompts.push(writing_prompt(&name))
+    return prompts

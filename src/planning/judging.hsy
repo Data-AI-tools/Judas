@@ -1,0 +1,54 @@
+from planning.claim import count_of
+from planning.days import in_words, today
+from planning.parts import PARTS
+from planning.project import Project
+from planning.verdict import Verdict
+
+# Gets a project and how its goal fits its means and its deadline (`realistic`, `ambitious` or `impossible`), gives
+# the verdict in one word. Needed because the same facts must always give the same verdict: a project is only solid
+# when half of what it rests on is proven, nothing speaks against it and its card has no hole.
+manual fn word_for(project: &Project, fit: &str) -> str:
+    const count: size = len(project.claims)
+    const against: size = count_of(&project.claims, "contradicted")
+    if fit == "impossible" or (against > 0 and against * 2 >= count):
+        return "unrealistic"
+    const proven: size = count_of(&project.claims, "proven")
+    const doubted: size = against + count_of(&project.claims, "disputed")
+    if fit == "realistic" and doubted == 0 and proven > 0 and proven * 2 >= count and len(project.weak) == 0:
+        return "solid"
+    return "shaky"
+
+# Gets a project, a word and a reason, adds the verdict of the day, with what changed since the one before.
+# Needed because Judas must say what changed his mind, or that nothing did.
+manual fn add_verdict(project: &mut Project, word: &str, why: &str):
+    mut changed: str = ""
+    const count: size = len(project.verdicts)
+    if count > 0 and len(project.news) > 0:
+        const before: Verdict = project.verdicts[count - 1].copy()
+        const news: str = " ".join(&project.news)
+        changed = f"I said {before.verdict} on {in_words(&before.on)}. What changed my mind: {news}" if before.verdict != word else f"What is new: {news} It does not change my verdict."
+    project.verdicts.push(Verdict(verdict=word.copy(), why=why.copy(), on=today(), changed=changed))
+    project.news = []
+
+# Gets a project, tells in one sentence how much of it is proven.
+# Needed because what is proven and what is only assumed are never mixed.
+manual fn balance(project: &Project) -> str:
+    const count: size = len(project.claims)
+    const proven: size = count_of(&project.claims, "proven")
+    const against: size = count_of(&project.claims, "contradicted")
+    mut text: str = f"It rests on {count} things: " + ("nothing is proven" if proven == 0 else "all are proven" if proven == count else f"{proven} proven")
+    const disputed: size = count_of(&project.claims, "disputed")
+    if disputed > 0:
+        text += f", {disputed} disputed"
+    if against > 0:
+        text += f", {against} contradicted by the facts"
+    return text + "."
+
+# Gets a project, gives the names of the parts of its card that are vague or unknown, as a sentence, or nothing.
+# Needed because a hole weighs on the verdict.
+manual fn holes_text(project: &Project) -> str:
+    mut names: vector[str] = []
+    for part in PARTS.split():
+        if part in project.weak:
+            names.push("what is done" if part == "done" else f"the {part}")
+    return "" if len(names) == 0 else f"Still vague: {", ".join(&names)}."

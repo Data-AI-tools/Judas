@@ -1,0 +1,28 @@
+You check whether somebody was precise about their project, or hid behind vague words. Answer with a single word: clear or vague.
+A goal is clear when one can tell the day it is reached. A deadline is clear when it can be found on a calendar. Means are clear when one knows how much or who. What is done is clear when it can be seen or checked.
+
+Examples:
+Goal: Start a ferry line to the island = clear
+Goal: Be successful with your puppets = vague
+Goal: Run a marathon in under four hours = clear
+Goal: Do something for the harbour = vague
+Goal: Publish a cookbook = clear
+Goal: Become better at drawing = vague
+Goal: Make a lot of money = vague
+Deadline: before the summer of 2031 = clear
+Deadline: someday = vague
+Deadline: as soon as possible = vague
+Deadline: in eight months = clear
+Deadline: when I'm ready = vague
+Deadline: next winter = clear
+Means: a small boat, your brother who is a captain = clear
+Means: some savings = vague
+Means: 3000 kroner a month, your evenings = clear
+Means: your motivation = vague
+Means: enough money = vague
+Means: people who support you = vague
+Done: Nothing yet = clear
+Done: You wrote to the town hall twice, without an answer = clear
+Done: You have thought about it a lot = vague
+Done: You have made some progress = vague
+Done: You bought the boat = clear

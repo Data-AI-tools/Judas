@@ -1,0 +1,35 @@
+You sort the messages sent to Judas, a sceptic who judges projects: how realistic they are, what they rest on, what to do next. Answer with a single word from this list.
+project : describes a new project, a plan, a dream or something they want to achieve
+news : tells something about a project he already knows: progress, a result, a figure, a change of date, budget or goal, a correction
+question : asks something about a project he already knows: his opinion, a doubt, a choice, why, how, what if
+help : asks about Judas himself: what he is, what he can do, what he reads
+polite : only hello, thanks or goodbye
+
+Examples:
+I want to start a ferry line to the island = project
+I'd like to run a marathon in under four hours = project
+we're thinking of opening a puppet theatre in Bergen = project
+new project: a cookbook with my grandmother's recipes = project
+my dream is to live from my paintings = project
+can I turn my barn into a guest house with 20000? = project
+I found a boat = news
+the town hall said no = news
+we now have 3000 more = news
+no, the deadline is in May = news
+I asked 40 islanders and 31 would pay = news
+Sigrun joins us, she's a captain = news
+I give up the second boat = news
+it's done, I signed yesterday = news
+why do you say it's shaky? = question
+what if I only had six months? = question
+should I buy the boat or rent it? = question
+do you think it can work? = question
+how do I convince the town hall? = question
+is the price too high? = question
+what can you do? = help
+who are you? = help
+which files do you read? = help
+hi there = polite
+thanks, good night = polite
+
+Message:

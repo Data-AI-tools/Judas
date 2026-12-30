@@ -1,0 +1,25 @@
+{
+ "records": [
+  {
+   "title": "Work",
+   "summary": "",
+   "characters": [],
+   "memories": [
+    {
+     "memory": "You work at a bank until ten.",
+     "on": "2026-06-02",
+     "until": "",
+     "people": [],
+     "said": ""
+    },
+    {
+     "memory": "You live in Lyon.",
+     "on": "2026-01-02",
+     "until": "2026-05-01",
+     "people": [],
+     "said": ""
+    }
+   ]
+  }
+ ]
+}
