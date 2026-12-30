@@ -7,7 +7,7 @@ from planning.verdict import verdict_name
 from thinking.brain import Brain
 from thinking.card_text import card_text, claims_text
 from thinking.copying import is_copied
-from thinking.counting import has_only_given
+from thinking.counting import has_only_given, numbers_in
 from thinking.prompt import writing_prompt
 from thinking.reading import first_sentences, is_borrowed, tidy
 from thinking.writing_out import write_out
@@ -23,7 +23,7 @@ manual fn reason_for(model: &Brain, project: &Project, word: &str) -> str raises
     const text: str = f"{card_text(project)}{claims_text(project)}Where it stands: {verdict_name(word)}\n"
     for freedom in [CALM, CALMER, FREER]:
         const said: str = first_sentences(&tidy(&check write_out(model, &writing_prompt("verdicts"), &text, "Judas:", 80, freedom)), 2)
-        if said != "" and has_only_given(&said, &text, 0) and not is_borrowed(&said, &text) and not is_copied(&said, "verdicts"):
+        if said != "" and has_only_given(&said, &text, 0) and not is_borrowed(&said, &text) and not is_copied(&said, "verdicts") and not denies_means(&said, &project.means):
             return f"{said} {gap_of(project)}" if word == "unrealistic" else said
     if word == "unrealistic":
         return gap_of(project)
@@ -38,3 +38,12 @@ priv manual fn gap_of(project: &Project) -> str:
     if count_of(&project.claims, "contradicted") > 0:
         return "The facts go against what it depends on: let's find another way around that, before you spend more on it."
     return "I'd rather tell you now: the goal is too big for the time and the means you have today. A smaller first version, or more time, would change that."
+
+# Gets what the model wrote and the means of a project, tells if it says that an amount the person has is missing.
+# Needed because what is missing is to know whether it is enough, and nobody likes to hear that their savings do not exist.
+priv manual fn denies_means(said: &str, means: &str) -> bool:
+    const plain: str = said.lower().replace(",", "")
+    for one in numbers_in(&means.replace(",", "")):
+        if f"missing is the {one}" in plain or f"missing is {one}" in plain or f"missing are the {one}" in plain:
+            return True
+    return False
