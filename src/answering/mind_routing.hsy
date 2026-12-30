@@ -1,6 +1,7 @@
 from answering.ask import Ask
-from answering.asking import question_for, reason_to_ask
-from answering.helping import without_model
+from answering.asides import is_courtesy, with_question
+from answering.asking import reason_to_ask
+from answering.helping import polite_answer, without_model
 from answering.judging_answers import answer_claims, answer_judge, answer_step
 from answering.message_answer import answer_message
 from answering.news_answers import answer_news, answer_question
@@ -63,6 +64,8 @@ priv manual fn answer_following(ask: &Ask, mind: &mut Mind) -> Reply raises Prob
     const words: str = ask.value.strip()
     if is_plain_danger(&words):
         return refuse_kindly()
+    if is_courtesy(&words):
+        return with_question(ask, &polite_answer(&words))
     if order_in(&words) is not None:
         return check answer_message(&Ask(action="question", project=ask.project.copy(), value=words), mind)
     if mind.model is None:
@@ -71,10 +74,8 @@ priv manual fn answer_following(ask: &Ask, mind: &mut Mind) -> Reply raises Prob
         const aim: Aim = check aim_of(&mind.model, &words, True)
         if aim == Aim.Question or aim == Aim.Help:
             const about_me: bool = ask.action == "answer" and words.lower().starts_with("why") and len(words) < 30
-            mut reply: Reply = Reply(said=reason_to_ask(&ask.part), project=ask.project.copy()) if about_me else check answer_question(&ask.project, &words, &mind.model)
-            reply.last = question_for(&ask.part) if ask.action == "answer" else "So, what came out of it?"
-            reply.following = Ask(action=ask.action.copy(), project=ask.project.copy(), part=ask.part.copy())
-            return reply
+            const reply: Reply = Reply(said=reason_to_ask(&ask.part), project=ask.project.copy()) if about_me else check answer_question(&ask.project, &words, &mind.model)
+            return with_question(ask, &reply)
     return check answer_news(&ask.project, &words, &mind.model) if ask.action == "news" else check answer_part(&ask.project, &ask.part, &words, &mind.model)
 
 # Gets what Judas wants a yes for and, after the first line, the words typed, does what they mean.

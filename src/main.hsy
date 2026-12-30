@@ -4,7 +4,7 @@ from io import print, stderr
 from common.problem import Problem
 from serving.opening_page import run_page
 
-# Judas: bring him a project, he tells you what it is worth and what to do next.
+# Judas: bring him a project, he helps you make it real, one step at a time.
 manual struct Settings:
     # The port of the page
     port: i64 = 4343

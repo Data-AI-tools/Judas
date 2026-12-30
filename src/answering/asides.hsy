@@ -1,0 +1,18 @@
+from answering.ask import Ask
+from answering.asking import question_for
+from answering.reply import Reply
+from common.words import words_of
+
+# Gets a message, tells if it is only a hello, thanks or a goodbye.
+# Needed because “thanks” is not something done for a project.
+manual fn is_courtesy(words: &str) -> bool:
+    return f"|{" ".join(&words_of(words))}|" in "|thanks|thank you|thank you judas|thanks judas|thx|many thanks|thanks a lot|thank you very much|ok thanks|ok thank you|great thanks|hello|hello judas|hi|hi judas|hey|good morning|good evening|bye|goodbye|good night|see you|see you later|see you tomorrow|"
+
+# Gets what Judas asked and what he answers to something else, asks his question again after it.
+# Needed because his question stays open meanwhile.
+manual fn with_question(ask: &Ask, reply: &Reply) -> Reply:
+    mut answer: Reply = reply.copy()
+    answer.project = ask.project.copy()
+    answer.last = question_for(&ask.part) if ask.action == "answer" else "So, what came out of it?"
+    answer.following = Ask(action=ask.action.copy(), project=ask.project.copy(), part=ask.part.copy())
+    return answer
